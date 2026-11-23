@@ -4,7 +4,7 @@ wip: true
 
 # Burroughs user documentation
 
-*Written against `v0.13.0` (tagged 2026-11-11). Every example program, expected output and CLI transcript on these
+*Written against `v0.14.0` (tagged 2026-11-22). Every example program, expected output and CLI transcript on these
 pages is included from this site's `examples/` directory, which the site's CI runs against the latest Burroughs
 release before anything publishes. A code block that is not run that way is labelled as a fragment.*
 
@@ -17,7 +17,7 @@ is how that is checked. Where a design choice has to favour one kind of guest, i
 The pipeline is decoder, then internal form, then validator, then interpreter. **There is no compiler**, and none is
 on the published roadmap.
 
-## Status at v0.13.0, in one screen
+## Status at v0.14.0, in one screen
 
 | Area | State |
 | --- | --- |
@@ -27,7 +27,8 @@ on the published roadmap.
 | Threads (shared memory, atomics, wait/notify) | On by default, on every platform (the release *claim* covers linux and darwin; the default itself does not check the OS). **A `wasip1` guest starts its own threads** through the `"burroughs" "spawn"` import ([#1122](https://github.com/scttfrdmn/burroughs/issues/1122)). Core `Instantiate` starts no second thread, and host-started threads are not built. |
 | GC, exception handling | Gated **off**. The public API cannot turn them on. |
 | WASI preview 1 (`wasip1` commands) | Public path: `WASIP1Config.Run` and `burroughs run`. |
-| Component model, async ABI, component-model threads | On by default. Values that cross the boundary: `u32`, `string`, `list`, `record`. Since `v0.13.0`, a component whose core module the spec rejects is refused at load. |
+| Component model, async ABI, component-model threads | On by default. Values that cross the boundary: `u32`, `string`, `list`, `record`. A component whose core module the spec rejects is refused at load (since `v0.13.0`), and so, since `v0.14.0`, is one whose canon options break the component model's validation rules ([#1314](https://github.com/scttfrdmn/burroughs/issues/1314)). |
+| WASI 0.3 host for components | **Since `v0.14.0`, for a single-threaded component:** `wasi:cli` (stdin, stdout, stderr, environment, exit), `wasi:clocks`, `wasi:random`, `wait-for` and `wait-until`, `wasi:sockets` TCP, and name lookup. The network is denied unless granted (`ComponentConfig.InheritNetwork` and `AllowNameLookup`; `burroughs run --inherit-network` and `--allow-ip-name-lookup`). The release's witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built by the Phase 4 fork for `GOOS=wasip3`, run under `burroughs run --inherit-network`, serves a client outside the instance, and every response is byte-identical to what the same source built by stock Go serves, and to what wasmtime 49.0.3 serves. Filesystem, http and UDP are not served. WASI 0.3 across more than one thread is the `v0.15.0` (proposed) milestone's. |
 | WASI 0.2 host for components | Partial: `wasi:cli` and `wasi:io` streams, part of each. Filesystem, clocks, random, sockets and http are absent. |
 | Platforms | 64-bit Linux and macOS are built and tested. Windows runs the tests in CI as a measurement, not a gate, and is unsupported. |
 | Stack switching (contract §7) | Not started. |
@@ -41,12 +42,16 @@ test it:
 
 - **Burroughs**, the engine;
 - **the Phase 4 Go fork**, a modified Go toolchain whose `wasip1` port starts real threads through Burroughs' spawn
-  import. Stock Go's `wasip1` port is single-threaded. The fork is not published;
+  import. Stock Go's `wasip1` port is single-threaded. Since `v0.14.0` the fork also builds Go programs for
+  `GOOS=wasip3`, single-threaded, against WASI 0.3 (ADR 0114). The fork is not published;
 - **the Go-runtime torture suite** ([#406](https://github.com/scttfrdmn/burroughs/issues/406)): Go programs built with
   the fork, each of whose observable results must match the same program built with stock Go.
 
 [The v0.12.0 threads witness](threads-witness.md) is one of the apparatus's readings, with what it does and does not
-show.
+show. `v0.14.0`'s witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)), whose test is
+[`cmd/burroughs/c2http_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.14.0/cmd/burroughs/c2http_test.go):
+the fork-built `net/http` server above, against a reading taken from the same source built by stock Go and against
+wasmtime 49.0.3. This site has no page on it yet.
 
 ## How these docs are organised
 
@@ -67,7 +72,7 @@ show.
 ## The examples
 
 Every example program lives in this site's repository under `examples/`. Each is its own Go module whose `go.mod`
-requires `github.com/scttfrdmn/burroughs v0.13.0` from the Go module proxy, with no local `replace`. Before the site
+requires `github.com/scttfrdmn/burroughs v0.14.0` from the Go module proxy, with no local `replace`. Before the site
 publishes, its CI (`scripts/run-examples.sh`) resolves the latest Burroughs release tag, points each example at it,
 runs it, and compares what it prints with the committed expected output; any difference fails the build. The
 component fixtures that tutorial 3 and the CLI transcripts use are fetched from the engine repository's

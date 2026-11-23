@@ -1,6 +1,6 @@
 $ burroughs run --dir ./data::/data guest.wasm
 invalid value "./data::/data" for flag -dir: --dir "./data::/data": the guest path ":/data" starts with a colon, so nothing can open through it. Burroughs' separator is ONE colon (--dir HOST:/guest/path); two is wasmtime's grammar
-usage: burroughs run [--strict] [--dir HOST[:/GUEST]]... [--scratch HOST[:/GUEST]]... [--env NAME[=VALUE]]... [--features NAME[,NAME]]... <file.wasm> [-- <arg>...] | [<func> [<value>...]]
+usage: burroughs run [--strict] [--dir HOST[:/GUEST]]... [--scratch HOST[:/GUEST]]... [--env NAME[=VALUE]]... [--features NAME[,NAME]]... [--inherit-network] [--allow-ip-name-lookup] <file.wasm> [-- <arg>...] | [<func> [<value>...]]
 
 A wasip1 command (imports wasi_snapshot_preview1, exports _start) runs; its argv is what follows --, and its exit code becomes this process's. --dir grants it a directory, capability-based: nothing is visible unless named.
 
@@ -19,12 +19,16 @@ it (ADR 0091).
 Any other module: with a function named it is invoked; with none its exports are listed.
 
 Values are typed: i32:42  i64:-1  f32:nan  f64:inf  v128:0x0:0x0  extern:3  null:func
+  -allow-ip-name-lookup
+    	grant a component wasi:sockets/ip-name-lookup, as wasmtime's -S allow-ip-name-lookup does. Without it every name a component resolves is refused (ADR 0126); a wasip1 command or a core module refuses the flag
   -dir value
     	grant a wasip1 command a directory as HOST[:/GUEST], ONE colon (repeatable); no directory is visible unless named (decision 0083). GUEST must be absolute; a relative one, and wasmtime's HOST::GUEST, are refused (#828)
   -env value
     	pass NAME[=VALUE] into the guest's environment (repeatable). NOTHING is passed unless named (#830); a bare NAME is refused when unset in this environment
   -features value
     	proposal capabilities the guest requires, comma-separated (repeatable); currently: threads. An unrecognized name is refused (ADR 0088)
+  -inherit-network
+    	grant a component wasi:sockets TCP to any address, as wasmtime's -S inherit-network does. Without it a component's sockets are denied (ADR 0123); a wasip1 command or a core module refuses the flag
   -scratch value
     	grant a wasip1 command a WRITABLE directory as HOST[:/GUEST] (repeatable). The only flag that lets a guest change the host's filesystem; writes are confined beneath it, and --dir stays read-only (ADR 0091)
   -strict

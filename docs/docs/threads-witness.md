@@ -4,8 +4,10 @@ wip: true
 
 # The v0.12.0 threads witness
 
-*Written against `v0.13.0`, about the witness that shipped in `v0.12.0`. The witness test and its guest are
-unchanged between the two tags. Every figure here comes from the witness test,
+*Written against `v0.14.0`, about the witness that shipped in `v0.12.0`. The witness test and its guest are
+unchanged from `v0.12.0` to `v0.14.0`. `v0.14.0`'s own witness is a different one, C2
+([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)), a fork-built single-threaded `net/http` server.
+Every figure here comes from the witness test,
 [`internal/wasi/threads012_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.12.0/internal/wasi/threads012_test.go),
 from its guest's [`PROVENANCE`](https://github.com/scttfrdmn/burroughs/blob/v0.12.0/internal/wasi/testdata/threads012/PROVENANCE),
 or from the `v0.12.0` block of the [changelog](https://github.com/scttfrdmn/burroughs/blob/v0.12.0/CHANGELOG.md).*

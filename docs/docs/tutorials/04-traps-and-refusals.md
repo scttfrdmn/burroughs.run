@@ -54,19 +54,21 @@ Notes on each line:
   restating the spec's rules.
 - **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The public
   API cannot turn GC or exception handling on.** Both are off by default and no `Feature` reaches them, so through
-  the public API this result is final in `v0.12.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
+  the public API this result is still final in `v0.14.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
   tail-call module here. Both proposals are on by default now, so those modules are admitted, and the two that
   stay off took their place.)
 - **Unlinkable**: the core `Instantiate` path has no way to supply imports, so the module is refused when it loads,
   before anything can trap on a missing function. If your module needs host functions, the only supported host
-  imports are WASI preview 1 (`WASIP1Config.Run`) and the WASI 0.2 subset for components.
+  imports are WASI preview 1 (`WASIP1Config.Run`) and the WASI 0.2 and 0.3 subsets for components.
 - **`Strict: true` changed nothing here.** None of these modules declines. No module in the default feature set is
   currently known to produce a decline. `Strict` only matters once the validator meets a construct it has no rule
   for yet.
 - **Shared memory runs**, because `gate:threads` is on by default. On this core path there is only ever one agent,
   though: `Instantiate` supplies no imports, so nothing here starts a second thread, and `memory.atomic.wait32` can
-  only return 2 ("timed-out"), or 1 ("not-equal") if the value already differs. (A `wasip1` command can start its
-  own threads, through the `"burroughs" "spawn"` import, since `v0.12.0`.)
+  only return 2 ("timed-out"), or 1 ("not-equal") if the value already differs. With no timeout it blocks for ever,
+  which since `v0.14.0` no longer ends the process with Go's deadlock fatal
+  ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303)). (A `wasip1` command can start its own threads,
+  through the `"burroughs" "spawn"` import, since `v0.12.0`.)
 
 ## Traps
 

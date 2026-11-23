@@ -4,7 +4,7 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.13.0` from the package documentation (`go doc -all
+*Written against `v0.14.0` from the package documentation (`go doc -all
 github.com/scttfrdmn/burroughs`) and the code behind it. Behaviour marked **observed** was checked by running programs:
 most of it is in the example programs this site's CI runs against every release (see the tutorials), and the rest
 was checked with one-off programs during the site's fact pass at `v0.11.0`. Where a doc comment and the code
@@ -89,6 +89,10 @@ func (in *Instance) Deferred() error
   These caller mistakes match **none** of the sentinels: they are plain errors. A trap returns a `*Trap`. An
   instruction the interpreter does not implement returns `ErrUnsupported`, when it is reached rather than when the
   module loads.
+- **A call whose guest waits for ever blocks.** An infinite `memory.atomic.wait32` or `wait64` with no other agent
+  to notify it never returns, as in wasmtime 49.0.3. Before `v0.14.0` it could end your whole process at once with
+  Go's *"all goroutines are asleep - deadlock!"* ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR
+  0128). `Call` takes no `context`, so nothing in the API can end such a call.
 - **A core instance stays callable after a trap** (observed), as the core spec requires. Components behave
   differently: see [`ErrInstanceLocked`](#errors).
 - **`Global`** reads an exported global's current value. Asking for a name that is a function, or not exported, is
@@ -194,9 +198,10 @@ The capability model (decision 0083):
 `(i32) -> ()` or `(i32) -> (i32)`, and exports `mstart` of type `(i32) -> ()`, `Run` serves the import: each call
 starts a new agent running `mstart(arg)` on its own OS thread, over the module's shared memory, and the
 result-bearing form returns the new agent's thread id. A module that imports the door without a matching `mstart` is
-refused at link. Contract §2 T-1 names the door, and it is what the Phase 4 Go fork's runtime calls. A Go guest on
-that fork must not call `runtime.LockOSThread` and then need another M, which crashes the fork's runtime
-([#1157](https://github.com/scttfrdmn/burroughs/issues/1157)).
+refused at link. Contract §2 T-1 names the door, and it is what the Phase 4 Go fork's runtime calls. At `v0.12.0`
+a Go guest on that fork that called `runtime.LockOSThread` and then needed another M crashed the fork's runtime
+([#1157](https://github.com/scttfrdmn/burroughs/issues/1157)). The fork's fix has since merged, and the torture
+suite's `c4lock` is its witness. The fork is not published.
 
 Note the stream defaults: **nil streams are the process's own** here, which is the opposite of `ComponentConfig`.
 
@@ -237,12 +242,30 @@ type ComponentConfig struct {
 	Stdout   io.Writer // nil DISCARDS (not os.Stdout)
 	Stderr   io.Writer // nil DISCARDS (not os.Stderr)
 	Features []Feature
+
+	InheritNetwork  bool // wasi:sockets TCP may reach any address; false, the default, denies the network
+	AllowNameLookup bool // wasi:sockets/ip-name-lookup.resolve-addresses; false, the default, denies it
 }
 ```
 
 **The nil defaults are the opposite of `WASIP1Config`'s on purpose.** A component is embedded in your program, so
 it gets no terminal unless you hand it a writer. There is no `Env` and no `Preopens`: a component gets no environment
 variables and no filesystem through this type.
+
+**The network is denied unless you grant it** (since `v0.14.0`). The two grants are independent, as they are in
+wasmtime, and each zero value denies:
+
+- **`InheritNetwork`** grants WASI 0.3's `wasi:sockets` TCP to any address, as a client (`connect`) and as a server
+  (`bind`, `listen`, and the stream of accepted sockets). Without it, `tcp-socket.create` answers `access-denied`,
+  which is what wasmtime 49.0.3 answers with no network flag (ADR 0123).
+- **`AllowNameLookup`** grants `wasi:sockets/ip-name-lookup`'s `resolve-addresses`. Without it, every name answers
+  `permanent-resolver-failure`, as wasmtime 49.0.3 does without `-S allow-ip-name-lookup`. With it, an IP literal is
+  answered as given, a syntactically invalid name is `invalid-argument`, and any other name is looked up by Go's
+  resolver. A non-ASCII name is `invalid-argument` and a percent sign is refused, since the engine does no IDNA or
+  percent-decoding ([#1287](https://github.com/scttfrdmn/burroughs/issues/1287); ADR 0126).
+
+`Run` and `LoadComponent` pass both fields through the same way. They are what `burroughs run --inherit-network` and
+`--allow-ip-name-lookup` set.
 
 At load:
 
@@ -253,9 +276,34 @@ At load:
   ([#1162](https://github.com/scttfrdmn/burroughs/issues/1162)).
 - **since `v0.13.0`**, a canon lower whose `realloc` is not `(i32 i32 i32 i32) -> i32` returns `ErrInvalid`, at
   instantiation and before anything runs.
+- **since `v0.14.0`**, a canon option the component model's validation rules refuse returns `ErrInvalid`, where it
+  used to load and run ([#1314](https://github.com/scttfrdmn/burroughs/issues/1314)): `async` on a function type
+  that is not async; `callback` without `async`; `async` with `post-return`; `callback` or `post-return` on a lower;
+  `realloc` without `memory`; any option given twice; and a lift's `callback` or `realloc` of the wrong core type.
+  Three rules that need the Canonical ABI's flattening at load are still not enforced
+  ([#1321](https://github.com/scttfrdmn/burroughs/issues/1321)).
+- **since `v0.14.0`**, a component declaring `flags` with no labels or more than 32 is refused at decode
+  ([#1247](https://github.com/scttfrdmn/burroughs/issues/1247)). That refusal matches no sentinel (observed:
+  `component: type 0: flags must have at least one entry`).
 
 `ComponentConfig.Run` calls the `wasi:cli/run` export and returns `(code, nil)` for a guest exit, or `(0, err)` for a
-load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows.
+load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
+`err` is exit 1 (ADR 0120).
+
+**A guest wait that nothing can wake blocks** `Run`, and `Component.Call` likewise: a stackful `waitable-set.wait`
+on an empty set never returns, as in the component model's pinned reference and in wasmtime 49.0.3. Before
+`v0.14.0` it could end the host process with Go's deadlock fatal
+([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128). ADR 0128 records a limit that comes with
+the repair: after a guest wait ends, an embedder program that later deadlocks outside any guest wait may hang for a
+while where it would have died with Go's fatal.
+
+**A call between two components nested in one component carries a handle only by moving it**
+([#1281](https://github.com/scttfrdmn/burroughs/issues/1281), since `v0.14.0`). A top-level `own` of a host resource,
+as a parameter or a sync call's result, moves from the caller's table to the callee's. A signature carrying any other
+handle (a `borrow`, a `stream`, a `future`, an `error-context`, a guest resource's `own`, or a handle inside an
+aggregate), or any handle through the adapter or an async lower, is refused by name at the call, citing #1281; through `Component.Call` that refusal is `ErrUnsupported` (observed). Before, the
+handle crossed as a raw table index, and the callee read whatever its own table held at that index. Moving the rest
+is [#1317](https://github.com/scttfrdmn/burroughs/issues/1317).
 ### `Component`
 
 ``` { .go .fragment }
@@ -278,6 +326,11 @@ func (c *Component) Close() error
 - **Traps lock the instance**, as they do in the component-model reference and in wasmtime. The trapping call
   returns its `*Trap`. Every later call returns `ErrInstanceLocked`, which wraps the same `*Trap` (observed). A call
   already in flight on another goroutine ends with `ErrInstanceLocked` at its next suspension point.
+- **An exit is reported as an exit** (since `v0.14.0`, [#1265](https://github.com/scttfrdmn/burroughs/issues/1265)).
+  A call whose guest calls `wasi:cli/exit` returns an error that names the exit and its code, `component: the guest
+  exited with code 7 (wasi:cli/exit)` (observed). Before, it read *"host function trapped: …"*. It is not a `*Trap`,
+  and no exported type carries the code. The exit locks the store, so the next call returns
+  `ErrInstanceLocked`.
 - **`Close`** cancels in-flight calls, waits a bounded time, then releases the component's engine threads and host
   state. It returns `ErrCloseIncomplete` if the bound was reached. It is idempotent: a second `Close` returns `nil`
   (observed). After `Close`, `Call` returns `ErrComponentClosed` (observed: `the component is closed: "ok" was not

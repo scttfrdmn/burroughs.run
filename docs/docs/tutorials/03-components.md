@@ -72,7 +72,9 @@ Run with `go run .` in `examples/component/`:
 - **The WASI 0.2 host is partial.** The component host provides stdout and stderr streams, stdin reads, arguments,
   `exit`, and error debug strings. `wasi:cli/environment.get-environment` and
   `wasi:filesystem/preopens.get-directories` both return **empty lists**. Clocks, random, sockets and http are not
-  provided. `ComponentConfig` has no `Env` or `Preopens`.
+  provided. `ComponentConfig` has no `Env` or `Preopens`. A component that imports WASI 0.3 instead gets clocks,
+  random, TCP sockets and name lookup too, since `v0.14.0`, with the network denied unless granted (see
+  [WASI coverage](../limits-and-status.md#wasi-coverage)).
 - **Calls into one `Component` run one at a time**, interleaving only where a call suspends. Load several
   components for parallelism.
 - **Component-model threads** (`gate:cm-threads`, phase 1 of the shared-everything-threads proposal) start
