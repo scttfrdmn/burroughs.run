@@ -4,8 +4,10 @@ wip: true
 
 # The v0.12.0 threads witness
 
-*Written against `v0.14.0`, about the witness that shipped in `v0.12.0`. The witness test and its guest are
-unchanged from `v0.12.0` to `v0.14.0`. `v0.14.0`'s own witness is a different one, C2
+*Written against `v0.15.0`, about the witness that shipped in `v0.12.0`. The witness test and its guest are
+unchanged from `v0.12.0` to `v0.15.0`. `v0.15.0`'s own witness is a different one, C3
+([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a fork-built Go program at GOMAXPROCS 4 running
+inside a component on four agents at once, behind the default-off `gate:cm-shared-memory`. `v0.14.0`'s was C2
 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)), a fork-built single-threaded `net/http` server.
 Every figure here comes from the witness test,
 [`internal/wasi/threads012_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.12.0/internal/wasi/threads012_test.go),

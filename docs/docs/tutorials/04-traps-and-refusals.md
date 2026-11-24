@@ -54,7 +54,7 @@ Notes on each line:
   restating the spec's rules.
 - **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The public
   API cannot turn GC or exception handling on.** Both are off by default and no `Feature` reaches them, so through
-  the public API this result is still final in `v0.14.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
+  the public API this result is still final in `v0.15.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
   tail-call module here. Both proposals are on by default now, so those modules are admitted, and the two that
   stay off took their place.)
 - **Unlinkable**: the core `Instantiate` path has no way to supply imports, so the module is refused when it loads,
@@ -105,6 +105,12 @@ default. The variables are read when they are used, so they work for the CLI and
 | `BURROUGHS_MEMORY64` | `gate:memory64`: an `i64` index type on a memory or table | v0.12.0 (ADR 0110) |
 
 SIMD and relaxed SIMD are also on by default, but have **no** environment rollback.
+
+One variable works the other way: `BURROUGHS_CM_SHARED_MEMORY=1` turns on `gate:cm-shared-memory`, which is **off**
+by default (since `v0.15.0`, ADR 0129). It admits a component whose canonical memory is shared, so that the component
+can run on several agents at once, which the Canonical ABI does not allow; no other engine accepts such a component.
+Without it, that component is refused as `ErrUnsupported` (exit 5), not `ErrGated`, with a message naming the
+variable. No example on this site uses it.
 
 ### `BURROUGHS_THREADS=0`
 

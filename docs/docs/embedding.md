@@ -4,8 +4,9 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.14.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. Behaviour marked **observed** was checked by running programs:
+*Written against `v0.15.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. No non-test file in the root package changed between `v0.14.0` and
+`v0.15.0`. Behaviour marked **observed** was checked by running programs:
 most of it is in the example programs this site's CI runs against every release (see the tutorials), and the rest
 was checked with one-off programs during the site's fact pass at `v0.11.0`. Where a doc comment and the code
 disagree, what is described here is what the code does. The Go declarations on this page are excerpts of the API, labelled as
@@ -284,7 +285,12 @@ At load:
   ([#1321](https://github.com/scttfrdmn/burroughs/issues/1321)).
 - **since `v0.14.0`**, a component declaring `flags` with no labels or more than 32 is refused at decode
   ([#1247](https://github.com/scttfrdmn/burroughs/issues/1247)). That refusal matches no sentinel (observed:
-  `component: type 0: flags must have at least one entry`).
+  `component: type 0: flags must have at least one entry`), a known limit
+  ([#1331](https://github.com/scttfrdmn/burroughs/issues/1331)).
+- a component whose canonical memory is **shared** returns `ErrUnsupported`, unless
+  `BURROUGHS_CM_SHARED_MEMORY=1` is set (see [below](#wasi-03-across-more-than-one-thread-gated-off-by-default)).
+  Since `v0.15.0` the message names the Canonical ABI's rule and that variable
+  ([#1335](https://github.com/scttfrdmn/burroughs/issues/1335)); the sentinel is unchanged.
 
 `ComponentConfig.Run` calls the `wasi:cli/run` export and returns `(code, nil)` for a guest exit, or `(0, err)` for a
 load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
@@ -304,6 +310,32 @@ handle (a `borrow`, a `stream`, a `future`, an `error-context`, a guest resource
 aggregate), or any handle through the adapter or an async lower, is refused by name at the call, citing #1281; through `Component.Call` that refusal is `ErrUnsupported` (observed). Before, the
 handle crossed as a raw table index, and the callee read whatever its own table held at that index. Moving the rest
 is [#1317](https://github.com/scttfrdmn/burroughs/issues/1317).
+
+### WASI 0.3 across more than one thread (gated, off by default)
+
+Since `v0.15.0`, `gate:cm-shared-memory` admits a component that runs guest code on several agents at once. It is
+**off by default**, and the only way to turn it on is the environment: `BURROUGHS_CM_SHARED_MEMORY=1`, read when a
+component loads. No `ComponentConfig` field or `Feature` reaches it, and the gate added no API.
+
+- **What it admits.** A component's canonical memory may be shared (ADR 0129). A core module of such a component that
+  imports `burroughs:threads/spawn@0.1.0#spawn: func(arg: u32)` and exports `mstart` can start agents, each running
+  `mstart(arg)` on its own OS thread (ADR 0131; contract §2 T-1's append). The agents are threads of their spawner's
+  task and execute guest code outside the one-at-a-time run slot, which still serialises calls (ADR 0130). They share
+  the instance's handle table (contract §6 R-4's append).
+- **It is a Burroughs-only extension.** The Canonical ABI requires an unshared canonical memory, so no other engine
+  or validator accepts such a component. With the gate off, Burroughs enforces that rule as it did before the gate
+  existed, and refuses the component as `ErrUnsupported`.
+- **An agent's exit or trap ends every agent of its core instance** (ADR 0132,
+  [#1357](https://github.com/scttfrdmn/burroughs/issues/1357)), so a run parked in `memory.atomic.wait32` returns the
+  exit code or the trap. `Close` ends agents blocked in `waitable-set.wait` or `memory.atomic.wait32`; with a run call
+  still in flight in an unbounded wait, it returns `ErrCloseIncomplete` at its bound and tears down.
+- **Its witness** is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a Go program at GOMAXPROCS 4,
+  built by the Phase 4 fork (which is not published), runs on four agents at once and matches stock Go's reading byte
+  for byte.
+- **Its limits** are on [Known limits](limits-and-status.md#behind-gatecm-shared-memory-off-by-default), among them
+  that a multi-threaded Go component does not run on Windows
+  ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)).
+
 ### `Component`
 
 ``` { .go .fragment }
@@ -318,7 +350,9 @@ func (c *Component) Close() error
   accepts. Interface names themselves are not in the list, because they are not callable.
 - **Concurrent calls**: a `Component` may be called from several goroutines at once, and those calls are all in
   flight together, **but they execute one at a time**. Another call can run only when the current one suspends
-  (ADR 0101). For parallel guest execution, use separate `Component`s.
+  (ADR 0101). For parallel guest execution, use separate `Component`s, or, behind the default-off
+  `gate:cm-shared-memory`, a component that spawns its own agents
+  ([above](#wasi-03-across-more-than-one-thread-gated-off-by-default)).
 - **Cancellation**: cancelling `ctx` delivers the component model's cancel event. The guest runs its own
   cancellation path, and `Call` returns `ErrCancelled` once the task has actually ended. A call that finishes before
   the cancellation takes effect returns its result normally. *(Not demonstrated in these docs: no fixture used here

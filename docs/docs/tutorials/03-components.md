@@ -76,7 +76,10 @@ Run with `go run .` in `examples/component/`:
   random, TCP sockets and name lookup too, since `v0.14.0`, with the network denied unless granted (see
   [WASI coverage](../limits-and-status.md#wasi-coverage)).
 - **Calls into one `Component` run one at a time**, interleaving only where a call suspends. Load several
-  components for parallelism.
+  components for parallelism. Since `v0.15.0`, a component can also run guest code on several agents at once, by
+  spawning them itself through `burroughs:threads/spawn@0.1.0`, but only behind `gate:cm-shared-memory`, which is
+  off by default (`BURROUGHS_CM_SHARED_MEMORY=1`) and Burroughs-only; see the
+  [embedding guide](../embedding.md#wasi-03-across-more-than-one-thread-gated-off-by-default).
 - **Component-model threads** (`gate:cm-threads`, phase 1 of the shared-everything-threads proposal) start
   through these paths, cooperatively, one at a time per instance. The proposal's `thread.spawn-ref` is refused by
   name, and `thread.spawn-indirect` is refused at decode.
