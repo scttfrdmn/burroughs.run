@@ -24,9 +24,9 @@ Engine releases are `0.x` minors, each mapped to a milestone. `1.0.0` is reserve
 ## Next: not yet planned
 
 No milestone after `v0.16.0` exists on the tracker. The
-[`v0.16.0` (proposed) milestone](https://github.com/scttfrdmn/burroughs/milestone/15) is still open, holding only its
-plan ([#1370](https://github.com/scttfrdmn/burroughs/issues/1370)) and its release block
-([#1420](https://github.com/scttfrdmn/burroughs/issues/1420)). This page will name the next milestone when one is
+[`v0.16.0` milestone](https://github.com/scttfrdmn/burroughs/milestone/15) closed at the cut, with its plan
+([#1370](https://github.com/scttfrdmn/burroughs/issues/1370)) and its release block
+([#1420](https://github.com/scttfrdmn/burroughs/issues/1420)) shut. This page will name the next milestone when one is
 scheduled. Two of Scott's rulings on that plan, of 2026-11-24, bear on what follows, and neither schedules anything:
 ruling 1 calls v2 (stack switching) *"a v0.17.0 candidate"*, and ruling 2 defers CM 0.3.1 *"to its own milestone once
 a Go guest needs one of its features"*. A third, ruling 3, leaves open whether `gate:cm-shared-memory` ever defaults
