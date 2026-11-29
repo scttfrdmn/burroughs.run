@@ -1,0 +1,8 @@
+$ burroughs run testdata/fs-run.wasm
+[exit 3]
+$ burroughs run --dir ./fs:/data testdata/fs-run.wasm
+[exit 111]
+$ burroughs run --scratch ./fs:/data testdata/fs-run.wasm
+[exit 61]
+$ cat fs/w.txt
+XY23456789

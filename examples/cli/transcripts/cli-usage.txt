@@ -1,6 +1,7 @@
 $ burroughs
 usage: burroughs <command> [arguments]
   run [--strict] file.wasm [func [value...]]   instantiate and call an export
+  serve [--addr HOST:PORT] file.wasm           serve a component's wasi:http handler
   inspect file.wasm                            section-level module dump
   version
 [exit 2]

@@ -4,9 +4,9 @@ wip: true
 
 # Known limits and status
 
-*This list is as of `v0.15.0` (2026-11-24). It is drawn from that release's **Known limits** in
+*This list is as of `v0.16.0` (2026-11-28). It is drawn from that release's **Known limits** in
 `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
-marked. The issue states were read from GitHub's issues API on 2026-11-24. For anything later, check the newest
+marked. The issue states were read from GitHub's issues API on 2026-11-28. For anything later, check the newest
 release block in `CHANGELOG.md`.*
 
 ## Phase
@@ -19,8 +19,8 @@ version number says which conformance milestone was reached.
 
 - **Core WebAssembly**, MVP and Wasm 2.0, plus SIMD, relaxed SIMD, and since `v0.12.0` extended constant
   expressions, tail calls, multi-memory and memory64, through `Instantiate` / `Instance.Call` and `burroughs run`. The
-  spec suite's core board reported 0 failures at `v0.15.0`, unchanged from `v0.14.0`, `v0.13.0` and `v0.12.0` (see
-  [Conformance](concepts.md#conformance-the-spec-suite-board)).
+  spec suite's core board reported 0 failures at `v0.16.0`, unchanged from `v0.15.0`, `v0.14.0`, `v0.13.0` and
+  `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)).
 - **WASI preview 1 commands**, such as Go programs built with `GOOS=wasip1`, through `WASIP1Config.Run` and
   `burroughs run`, with args, env, the standard streams, read-only preopens and writable scratch preopens.
 - **Guest-started threads on that path** (since `v0.12.0`, [#1122](https://github.com/scttfrdmn/burroughs/issues/1122)).
@@ -29,20 +29,28 @@ version number says which conformance milestone was reached.
   Contract §2 T-1 names the door. `v0.12.0`'s end-to-end witness is a fork-built Go program whose output matches
   stock Go's, with several agents executing at once.
 - **Components**: loading, typed calls with `u32` / `string` / `list` / `record` values, the async component ABI,
-  cancellation through `context`, `Close`, and `wasi:cli/run` worlds.
+  cancellation through `context`, `Close`, `wasi:cli/run` worlds, and since `v0.16.0` `wasi:http/handler` worlds,
+  served by `Component.Handler()` and `burroughs serve`.
 - **Component-model threads** (`gate:cm-threads`, phase 1) start through the component paths. They are cooperative
   and run one at a time per instance.
 - **WASI 0.3 for a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wait-for` and
-  `wait-until`, `wasi:sockets` TCP and name lookup, with the network denied unless granted. A Go program built by the
+  `wait-until`, `wasi:sockets` TCP and name lookup, and since `v0.16.0` `wasi:filesystem` beneath granted
+  directories, `wasi:http` outgoing and incoming, and UDP. Each grant denies by default. A Go program built by the
   Phase 4 fork for `GOOS=wasip3` runs on it. `v0.14.0`'s witness is C2
   ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)), a fork-built `net/http` server under
   `burroughs run --inherit-network` whose every response is byte-identical to what the same source built by stock Go
-  serves, and to what wasmtime 49.0.3 serves. The fork is not published. By default a component executes guest code
-  on one agent at a time. Details are under [WASI coverage](#wasi-coverage).
+  serves, and to what wasmtime 49.0.3 serves. `v0.16.0`'s witness is C4
+  ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)), a fork-built Go `net/http` service under `burroughs
+  serve --dir` that reads its configuration from the preopened directory on every request and proxies through
+  `http.DefaultTransport`. Its client's stdout matches stock Go's reading byte for byte, 9 of 9 `burroughs serve`
+  runs in the tree and the same under `-race`, and at the fork step 10 of 10 under Burroughs and 10 of 10 under
+  wasmtime 49.0.3 `serve`. For a Go service on the fork, a handler's `Flush` pushes nothing, and its trailers are
+  neither read nor sent, since the fork's later serving slices are not built. The fork is not published. By default
+  a component executes guest code on one agent at a time. Details are under [WASI coverage](#wasi-coverage).
 - **WASI 0.3 across more than one thread, behind `gate:cm-shared-memory`, off by default** (since `v0.15.0`,
   `BURROUGHS_CM_SHARED_MEMORY=1`). A component's canonical memory may be shared (ADR 0129), its agents execute guest
   code at once, each a thread of its spawner's task (ADR 0130), and it starts them itself through the spawn door
-  `burroughs:threads/spawn@0.1.0` (ADR 0131). The release's witness is C3
+  `burroughs:threads/spawn@0.1.0` (ADR 0131). `v0.15.0`'s witness is C3
   ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a Go program at GOMAXPROCS 4, built by the Phase 4
   fork, runs inside a component under `burroughs run --inherit-network`, and its output and its `net/http` server's
   answers to a client outside the instance match stock Go's native reading byte for byte, 10 of 10. Its 4-way
@@ -50,46 +58,65 @@ version number says which conformance milestone was reached.
   Such a component is **Burroughs-only**: the Canonical ABI requires an unshared canonical memory, so no other engine
   or validator accepts it. Its limits are [listed separately](#behind-gatecm-shared-memory-off-by-default).
 
-## Limits on default-on paths (from v0.15.0's release notes)
+## Limits on default-on paths (from v0.16.0's release notes)
 
-Nineteen limits, each with its issue, and ADR 0128's, which has none. Every issue below was read open.
+Twenty-two issues, every one read open on 2026-11-28, and five limits that have no issue of their own and are
+recorded by an ADR (0128, 0136, 0138 and 0140) or by the release notes alone.
 
 - **WASI 0.3 gaps:**
   - **Guest-defined resources:** `resource.new` and `resource.rep` refuse at call
     ([#1251](https://github.com/scttfrdmn/burroughs/issues/1251)).
-  - **Sync `stream.read`:** refused at instantiate ([#1272](https://github.com/scttfrdmn/burroughs/issues/1272)).
+  - **Sync streams:** a sync `stream.read` is refused at instantiate
+    ([#1272](https://github.com/scttfrdmn/burroughs/issues/1272)), and a sync `stream.write` is bound as the async
+    form ([#1389](https://github.com/scttfrdmn/burroughs/issues/1389), item 1).
   - **Host-to-host copy:** a host-produced stream handed to `write-via-stream` is refused at call
-    ([#1273](https://github.com/scttfrdmn/burroughs/issues/1273)).
+    ([#1273](https://github.com/scttfrdmn/burroughs/issues/1273)). So a served response whose body is a stream the host
+    produces, such as a `client.send` response's body handed straight back, is answered with the 500 page
+    ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)).
   - **Async host import results:** the result type isn't checked against the host's declaration
     ([#1279](https://github.com/scttfrdmn/burroughs/issues/1279)).
   - **Zero-length reads:** a zero-length read of a host-produced stream diverges from wasmtime
     ([#1302](https://github.com/scttfrdmn/burroughs/issues/1302)).
-- **Sockets:** IPv6 and wildcard listeners, the listen backlog, and the remaining accept errors are unmeasured
-  ([#1285](https://github.com/scttfrdmn/burroughs/issues/1285)). Name lookup does no IDNA or percent-decoding
-  ([#1287](https://github.com/scttfrdmn/burroughs/issues/1287)).
-- **Cross-component handles:** borrow, stream, future, nested and async-arm handles are refused by name rather than
-  moved ([#1317](https://github.com/scttfrdmn/burroughs/issues/1317)).
-- **Futures and streams:**
-  - Future ends carry no type, and `future.write`'s `def:GuestBuffer` traps aren't modelled
-    ([#1282](https://github.com/scttfrdmn/burroughs/issues/1282), item 1).
-  - Five built-in checks diverge from the pin: `future.drop-readable` mid-copy, the sync `future.cancel-write` on a
-    joined writer, the stream sync-cancel's check order, the element type, and a read of an already-read future end
-    ([#1364](https://github.com/scttfrdmn/burroughs/issues/1364)).
-  - A sync `future.read` or `future.write` is bound as the async form, so it returns BLOCKED where the pin and
-    wasmtime 49.0.3 block ([#1352](https://github.com/scttfrdmn/burroughs/issues/1352)).
-  - A second `future.write` after a CANCELLED one traps where the pin returns the end to IDLE
-    ([#1353](https://github.com/scttfrdmn/burroughs/issues/1353)).
-  - A host import given a stream argument of the wrong kind is refused with `ErrLinkRefused` where the pin's lift
-    traps ([#1367](https://github.com/scttfrdmn/burroughs/issues/1367), split from #1325).
+- **Futures and streams.** `v0.15.0`'s limits here are fixed ([below](#no-longer-limits)), except `future.write`'s
+  `def:GuestBuffer` traps. Open ([#1389](https://github.com/scttfrdmn/burroughs/issues/1389), items 2–4):
+  - a passed stream handle stays in the guest's table, where the pin's lift removes it;
+  - `future.write`'s `def:GuestBuffer` alignment and range traps aren't modelled;
+  - `waitable.join`'s sync-waiter check covers future ends only, not a waiting sync `subtask.cancel`.
 - **Canonopt validation:** three rules that need flattening at load are unenforced: the post-return type, the lift
   callee's type, and memory or realloc required by the signature
-  ([#1321](https://github.com/scttfrdmn/burroughs/issues/1321)).
+  ([#1321](https://github.com/scttfrdmn/burroughs/issues/1321)). The pin's "realloc is required" rule is not enforced
+  at instantiate for any canon, so a string-carrying `stream.read` that declares none fails at the first name it
+  lowers, and `future.read`'s realloc is dropped at decode ([#1393](https://github.com/scttfrdmn/burroughs/issues/1393)).
 - **Error classes:** a `flags` type with no labels or more than 32, and a cross-component handle refusal, reach an
   embedder unclassified through some doors, so `burroughs run` exits 1 for the first
   ([#1331](https://github.com/scttfrdmn/burroughs/issues/1331)). `ErrUnsupportedForm`'s doc says it is unreachable
   from outside, and `burroughs run` reaches it ([#1346](https://github.com/scttfrdmn/burroughs/issues/1346)).
 - **Stdin:** a stdin producer blocked in `Read` at `Close` consumes one more chunk of the reader. A cancellable
   reader is a public-API question ([#1274](https://github.com/scttfrdmn/burroughs/issues/1274)).
+- **Sockets:** IPv6 and wildcard listeners, the listen backlog, and the remaining accept errors are unmeasured
+  ([#1285](https://github.com/scttfrdmn/burroughs/issues/1285)). Name lookup does no IDNA or percent-decoding
+  ([#1287](https://github.com/scttfrdmn/burroughs/issues/1287)). TCP's `connect` and `resolve-addresses` start their
+  goroutines inside the lower's host window, the shape UDP's receive was repaired for, and no row asserts their lower
+  status ([#1416](https://github.com/scttfrdmn/burroughs/issues/1416)). UDP's named limits are ADR 0140's: a send
+  blocks its agent when the kernel cannot take the datagram at once, wasmtime's Linux and Windows readings are
+  unmeasured, and `disconnect` is `not-supported` on the BSDs other than darwin.
+- **`wasi:http`:** the client diverges from wasmtime 49.0.3 in a `DNS-error`'s `rcode`, which is none where
+  wasmtime's is a string, in response header order, which is sorted since Go's `Header` is a map, and in a value
+  carried through a transmission future, whose strings are made none. Several of its error rows are unmeasured
+  ([#1395](https://github.com/scttfrdmn/burroughs/issues/1395)). Denying `send` at the call rather than refusing the
+  link is Scott's ruling on [#1375](https://github.com/scttfrdmn/burroughs/issues/1375), not a limit. When the host
+  calls an async export, `task.cancel` resolves the caller at the task's exit, where the pin resolves at the call,
+  and only a top-level own argument crosses (ADR 0136).
+- **`wasi:filesystem`:** `open-at` and `stat-at` answer `other` for an empty path, where the other methods answer
+  `no-entry` ([#1403](https://github.com/scttfrdmn/burroughs/issues/1403)). An append is not atomic against another
+  process's (ADR 0138). `wasi:filesystem@0.2`'s `get-directories` still answers an empty list.
+- **Cross-component calls:** borrow, stream, future, nested and async-arm handles are refused by name rather than
+  moved ([#1317](https://github.com/scttfrdmn/burroughs/issues/1317)). A sync cross-component caller waiting for its
+  callee's run slot counts as executing, so a Stop of the caller would wait on it
+  ([#1406](https://github.com/scttfrdmn/burroughs/issues/1406)).
+- **Close:** a stackless park has no Close arm, so a delivery that Close's stop drops would leave its waiter parked
+  until the 30 s park bound. No result store is such a delivery today
+  ([#1405](https://github.com/scttfrdmn/burroughs/issues/1405)).
 - **ADR 0128's limit:** after a guest wait ends, an embedder program that later deadlocks outside any guest wait
   may hang where it would have died with Go's fatal, because the wait's stopped timer stays in a P's heap for a
   while. It has no issue of its own; ADR 0128 records it.
@@ -106,7 +133,7 @@ Nineteen limits, each with its issue, and ADR 0128's, which has none. Every issu
 
 ### Behind `gate:cm-shared-memory`, off by default
 
-These are not on a default-on path. `v0.15.0` lists them because the gate is its subject.
+These are not on a default-on path. All but the last are carried from `v0.15.0`, whose subject the gate was.
 
 - **Windows:** a multi-threaded Go component runs out of memory at the 128-page cap. On a port without an
   address-space reservation, a shared memory cannot grow past 128 pages
@@ -123,6 +150,10 @@ These are not on a default-on path. `v0.15.0` lists them because the gate is its
   (ADR 0131).
 - **ADR 0132's named limit:** an agent's exit or trap tears down its own core instance's agents. A run lifted from
   another core instance and parked inside this one's code is not reached. No committed guest has that shape.
+- **A host goroutine's list-carrying result store may be refused** in an instance whose agents run free: a UDP
+  receive's datagram and a name lookup's address list go through the off-agent store, which refuses a realloc. There a
+  resolution can also still land before the lower's status check, the race UDP's receive was repaired for. Neither is
+  tested ([#1417](https://github.com/scttfrdmn/burroughs/issues/1417), new in `v0.16.0`).
 
 **Behind the GC gate, also off by default:** `array.new*`'s backing allocation is not polled, so a stop can take
 more than 1 ms on a GC array of roughly 64 Ki elements or more (ADR 0104,
@@ -131,7 +162,35 @@ default and cannot be turned on publicly.
 
 ### No longer limits
 
-**As of `v0.15.0`:**
+**As of `v0.16.0`:**
+
+- **`v0.15.0`'s futures and streams limits are fixed** (D1, [#1373](https://github.com/scttfrdmn/burroughs/issues/1373)),
+  each read on wasmtime 49.0.3 and on the pin before the code, and each issue closed:
+  - a sync `future.read` or `future.write` waits for its own event, where it returned BLOCKED
+    ([#1352](https://github.com/scttfrdmn/burroughs/issues/1352));
+  - a future end carries its element type, and a future built-in naming another type traps
+    ([#1282](https://github.com/scttfrdmn/burroughs/issues/1282) item 1, and item 4 of
+    [#1364](https://github.com/scttfrdmn/burroughs/issues/1364));
+  - `future.drop-readable` mid-copy, the sync `future.cancel-write` of a joined writer, a sync stream cancel on a
+    joined end, and a `future.read` on a reader that is not idle each trap as the pin does (#1364, items 1, 2, 3 and
+    5);
+  - a `future.write` after a cancelled one is admitted, where it trapped
+    ([#1353](https://github.com/scttfrdmn/burroughs/issues/1353));
+  - a host import's `stream<u8>` argument lifts as the pin's does, so a handle of the wrong kind traps where it
+    returned `ErrLinkRefused` ([#1367](https://github.com/scttfrdmn/burroughs/issues/1367));
+  - not fixed: the other half of #1282's item 1, `future.write`'s `def:GuestBuffer` traps, carried above as #1389.
+- **Every other limit on `v0.15.0`'s list is carried above**, each issue still open.
+- **Fixed in `v0.16.0`, and never on a release's list:**
+  - a composed component's callee that returned and then waited for its caller deadlocked, and a callee's trap
+    resolved its caller with nothing; the caller is resolved at the callee's `task.return`, and a trap locks the
+    store ([#1384](https://github.com/scttfrdmn/burroughs/issues/1384), ADR 0136);
+  - `Close` could not end a deadlock between two instances' run slots; it ends it at its stop
+    ([#1398](https://github.com/scttfrdmn/burroughs/issues/1398), ADR 0139);
+  - a `cabi_realloc` under an async lift shared its task's context slots, so every request a `wasm32-wasip3` Rust
+    handler served trapped; it runs with context storage of its own
+    ([grave #1400](https://github.com/scttfrdmn/burroughs/issues/1400), ADR 0137).
+
+**At `v0.15.0`:**
 
 - **`v0.14.0`'s futures limit is fixed** ([#1325](https://github.com/scttfrdmn/burroughs/issues/1325), closed):
   - a future read that meets a parked write completes both ends, where both parked for ever
@@ -141,9 +200,9 @@ default and cannot be turned on publicly.
   - a reader's drop notifies its writer DROPPED, so the writer's next write returns at once. `future.drop-writable`
     and `future.cancel-read` are bound, so a component importing either links, where it was refused by name
     ([#1362](https://github.com/scttfrdmn/burroughs/issues/1362));
-  - the third item of #1325, a host import's wrong-kind stream argument, is not fixed: it was split out, and is carried
-    above as #1367.
-- **Every other limit on `v0.14.0`'s list is carried above**, each issue still open.
+  - the third item of #1325, a host import's wrong-kind stream argument, was not fixed then: it was split out as
+    #1367, which `v0.16.0` fixed (above).
+- **Every other limit on `v0.14.0`'s list was carried into `v0.15.0`'s**, each issue then still open.
 - **Fixed in `v0.15.0`, and never on a release's list:** a waitable set delivered events in join order by scanning
   every member; it delivers them in the order they became ready, at O(1) per event
   ([#1338](https://github.com/scttfrdmn/burroughs/issues/1338)). With the gate off, a shared canonical memory's
@@ -194,7 +253,12 @@ default and cannot be turned on publicly.
   handles are refused by name as `ErrUnsupported`.
 - **Calls into one `Component` execute one at a time** (ADR 0101), as the component model specifies. With
   `gate:cm-shared-memory` on, the agents a call spawns run in parallel inside it, but calls still serialise
-  (ADR 0130).
+  (ADR 0130). Requests through `Component.Handler()` run in parallel, each on an instance of its own (ADR 0137).
+- **`Component.Call` refuses an async export whose result carries an `own`**, by name and before the guest runs
+  (since `v0.16.0`, [#1384](https://github.com/scttfrdmn/burroughs/issues/1384)): it has no table to take the handle
+  into.
+- **`Component.Handler()` does not refuse a component with no handler**: every request is answered with the 500
+  page. Check `Component.Exports()` first, as `burroughs serve` does.
 - **`Instance` concurrency is not documented.**
 
 ## WASI coverage
@@ -207,7 +271,8 @@ default and cannot be turned on publicly.
     **`get-environment` always returns an empty list.**
   - `wasi:io`: output-stream `write`, `check-write`, `blocking-write-and-flush` and `blocking-flush`; input-stream
     `blocking-read`; `error.to-debug-string`.
-  - `wasi:filesystem`: only `preopens.get-directories`, which returns **an empty list**, and descriptor drop.
+  - `wasi:filesystem`: only `preopens.get-directories`, which returns **an empty list** whatever the component is
+    granted (`Preopens` and `--dir` reach WASI 0.3 only), and descriptor drop.
   - **Absent**: clocks, random, sockets and http, and filesystem operations beyond the above.
 - **WASI 0.3 for components is served** (since `v0.14.0`). An import is keyed by its
   name and its semver class, so a 0.2 import and a 0.3 import of the same interface never bind each other's
@@ -218,10 +283,18 @@ default and cannot be turned on publicly.
   - `wasi:clocks`: the monotonic clock (`now`, `get-resolution`, `wait-for`, `wait-until`) and the system clock.
   - `wasi:random`: `random`, `insecure` and `insecure-seed`.
   - `wasi:sockets`: TCP (`create`, `connect`, `bind`, `listen`, `set-listen-backlog-size`, `send`, `receive` and
-    the address getters), granted by `ComponentConfig.InheritNetwork`; and `ip-name-lookup`'s `resolve-addresses`,
-    granted by `AllowNameLookup`. With neither, the network is denied.
-  - `wasi:filesystem`: only `preopens.get-directories`, which returns **an empty list**.
-  - **Absent**: http, UDP, and filesystem operations beyond the above.
+    the address getters) and, since `v0.16.0`, UDP (all fifteen `udp-socket` functions: create by address family,
+    `bind`, `connect` and `disconnect`, `send` and `receive`, the address getters, the address family, the unicast
+    hop limit and both buffer sizes), both granted by `ComponentConfig.InheritNetwork`; and `ip-name-lookup`'s
+    `resolve-addresses`, granted by `AllowNameLookup`. With neither, the network is denied.
+  - `wasi:filesystem` (since `v0.16.0`): `preopens.get-directories`, which mints a descriptor per grant at each call
+    and answers an empty list with no grant, and every `descriptor` method that wasip3 0.8.0's WIT declares, each
+    confined by its grant's `os.Root` (ADR 0133, 0134 and 0138). Granted by `ComponentConfig.Preopens`, or `--dir`
+    (read-only) and `--scratch` (writable).
+  - `wasi:http` (since `v0.16.0`): `wasi:http/types`' `fields`, `request`, `request-options` and `response`, every
+    method, with their body streams and trailer futures, and `wasi:http/client`'s `send` over Go's `net/http`,
+    granted by `AllowHTTP` and answering `HTTP-request-denied` without it (ADR 0135); and `wasi:http/handler`'s
+    `handle`, called once per request by `Component.Handler()` and `burroughs serve` (ADR 0137).
   - **Across more than one thread**, since `v0.15.0`, behind `gate:cm-shared-memory`, off by default: the same
     host, served to agents running at once. A `waitable-set.wait` blocked on one agent returns when another agent
     makes its event ready, and at shutdown (contract §6 R-1 as amended,
@@ -231,10 +304,13 @@ default and cannot be turned on publicly.
 ## CLI quirks (observed)
 
 - **`inspect` does not understand components** (it reports them as malformed).
-- **A component takes no `--dir`, `--scratch` or `--env`, and no function name**: each is refused by name as a usage
-  error (exit 2), and its arguments go after `--`. A core module refuses `--features` by name (exit 2). These were
+- **A component takes no `--env`, and no function name**: each is refused by name as a usage error (exit 2), and its
+  arguments go after `--`. A core module refuses `--features` by name (exit 2). These were
   [#1128](https://github.com/scttfrdmn/burroughs/issues/1128), fixed in `v0.12.0`, which also routes a component
-  correctly whatever flags are given. Details are in the [CLI reference](cli.md#components-through-the-cli).
+  correctly whatever flags are given. `--dir` and `--scratch` were refused on a component the same way until
+  `v0.16.0`, which grants them. Details are in the [CLI reference](cli.md#components-through-the-cli).
+- **`--allow-http`, `--inherit-network` and `--allow-ip-name-lookup` are refused by name on a wasip1 command or a
+  core module** (exit 2). `burroughs serve` takes no `--allow-http`, since it grants outgoing HTTP itself.
 - **Caller mistakes on `Instance.Call`** (arity, type, unknown export) match no sentinel, and the CLI maps them to
   exit 1. Since `v0.12.0` a mistyped `Component.Call` argument is classed the same way, as the caller's error
   ([#1129](https://github.com/scttfrdmn/burroughs/issues/1129), fixed).
@@ -246,7 +322,17 @@ default and cannot be turned on publicly.
 - **Windows** runs the test suite in a separate CI workflow that is measured, not a gate, and does not block a merge. Treat it as unsupported.
   **A multi-threaded Go component does not run on Windows** ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165),
   repair [#674](https://github.com/scttfrdmn/burroughs/issues/674); see
-  [above](#behind-gatecm-shared-memory-off-by-default)).
+  [above](#behind-gatecm-shared-memory-off-by-default)). `v0.16.0` adds four Windows limits:
+  - C4's stock-Go arm reads `other` at `/peer-down`: stock Go on Windows reports a refused dial as `Errno(10061)`,
+    which `errors.Is` does not match to `ECONNREFUSED`; both Burroughs arms map it themselves and pass
+    ([#1415](https://github.com/scttfrdmn/burroughs/issues/1415));
+  - the filesystem rows that rest on POSIX are not asked on Windows, by name, and each is logged. On Windows,
+    `metadata-hash` hashes the type, size and modification time and is not an identity, a file opened without `write`
+    cannot have its times set, and a directory's `sync` does nothing (ADR 0138);
+  - a filesystem error is recognised only through Go's `os` sentinels (`no-entry`, `exist`, `access`,
+    `bad-descriptor`, `unsupported`), so any other answers `other` where darwin and linux name it;
+  - UDP never surfaces an ICMP error, so a receive after a send to a closed port waits, and the rows that need one are
+    not asked there. A `disconnect` there is a connect to the all-zero address, which is unmeasured.
 - **32-bit targets:** no claim.
 - **Threads default**: ADR 0106's claim covers linux and darwin. `DefaultFeatures` itself does not check the OS, so a Windows build admits the grammar too, untested.
 

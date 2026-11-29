@@ -6,7 +6,7 @@ wip: true
 
 ***Subject to change**. This page states only what is decided or scheduled, without dates.
 The authority is the GitHub tracker: milestones are the phase ladder, and an issue joins a milestone when it is
-scheduled, not when it is filed. Read on 2026-11-24, after `v0.15.0`.*
+scheduled, not when it is filed. Read on 2026-11-28, after `v0.16.0`.*
 
 ## The phase ladder
 
@@ -17,9 +17,50 @@ The project moves through a sequence of artifacts. Each rung corresponds to sect
 | **v0**: interpreter | — | decoder, internal form, validator, interpreter; the MVP core suite green; every Wasm 3.0 gate present with its default a recorded decision | **done**, at `v0.4.0` |
 | **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **current phase.** Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`; host-started threads are not built. |
 | **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | not started |
-| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. |
+| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. |
 
 Engine releases are `0.x` minors, each mapped to a milestone. `1.0.0` is reserved and is not on this page.
+
+## Next: not yet planned
+
+No milestone after `v0.16.0` exists on the tracker. The
+[`v0.16.0` (proposed) milestone](https://github.com/scttfrdmn/burroughs/milestone/15) is still open, holding only its
+plan ([#1370](https://github.com/scttfrdmn/burroughs/issues/1370)) and its release block
+([#1420](https://github.com/scttfrdmn/burroughs/issues/1420)). This page will name the next milestone when one is
+scheduled. Two of Scott's rulings on that plan, of 2026-11-24, bear on what follows, and neither schedules anything:
+ruling 1 calls v2 (stack switching) *"a v0.17.0 candidate"*, and ruling 2 defers CM 0.3.1 *"to its own milestone once
+a Go guest needs one of its features"*. A third, ruling 3, leaves open whether `gate:cm-shared-memory` ever defaults
+on; until Scott decides, no flip is proposed.
+
+## Done in v0.16.0: WASI 0.3 for ordinary Go services
+
+`v0.16.0` (2026-11-28) completes WASI 0.3 enough for ordinary Go services, on the plan
+[#1370](https://github.com/scttfrdmn/burroughs/issues/1370). No gate flips.
+
+- **`wasi:filesystem@0.3`** (E1, [#1374](https://github.com/scttfrdmn/burroughs/issues/1374); ADRs 0133, 0134 and
+  0138): every `descriptor` method, beneath the directories a component is granted through
+  `ComponentConfig.Preopens`, `burroughs run --dir` (read-only) and `--scratch` (writable).
+- **`wasi:http@0.3`** (E2, [#1375](https://github.com/scttfrdmn/burroughs/issues/1375)): outgoing, over Go's
+  `net/http` behind `ComponentConfig.AllowHTTP` and `--allow-http`, denied at the call
+  ([#1383](https://github.com/scttfrdmn/burroughs/issues/1383), ADR 0135); and incoming, through
+  `Component.Handler()` and `burroughs serve` ([#1384](https://github.com/scttfrdmn/burroughs/issues/1384) and
+  [#1385](https://github.com/scttfrdmn/burroughs/issues/1385), ADRs 0136 and 0137).
+- **UDP in `wasi:sockets@0.3`** (E3, [#1376](https://github.com/scttfrdmn/burroughs/issues/1376), ADR 0140), under
+  the existing network grant: `InheritNetwork` and `--inherit-network` now grant UDP as well as TCP.
+- **Five default-on divergences from the pin repaired** (D1, [#1373](https://github.com/scttfrdmn/burroughs/issues/1373)),
+  which were `v0.15.0`'s futures and streams limits but for `future.write`'s `def:GuestBuffer` traps.
+- **The contract's §6 R-5 append**, on Scott's stamp on [#1382](https://github.com/scttfrdmn/burroughs/issues/1382):
+  a host-initiated call of a component export is a call, not readiness delivery.
+- **The milestone's outcome witness is C4** ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)): a Go
+  `net/http` service built by the Phase 4 fork (which is not published) serves HTTP through `wasi:http` under
+  `burroughs serve --dir`, reads its configuration from the preopened directory on every request, and makes outgoing
+  requests, and its client's output matches stock Go's byte for byte.
+
+The public API it adds is `ComponentConfig.Preopens` and `AllowHTTP`, `Component.Handler()`, `burroughs serve`, and
+`burroughs run --allow-http`, with `--dir` and `--scratch` reaching a component, on Scott's rulings; `serve`'s four
+grant flags he ratified on 2026-11-28. Its known limits, among them a served response whose body the host produces
+([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)) and four new Windows limits, are on
+[Known limits and status](limits-and-status.md).
 
 ## Done in v0.15.0: WASI 0.3 across more than one thread, behind a gate
 
@@ -40,15 +81,6 @@ appends, on Scott's stamp on [#1334](https://github.com/scttfrdmn/burroughs/issu
 on [#1332](https://github.com/scttfrdmn/burroughs/issues/1332). A multi-threaded Go component does not run on Windows
 ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)); that and the rest of its known limits are on
 [Known limits and status](limits-and-status.md).
-
-## Next: not yet planned
-
-No milestone after `v0.15.0` exists on the tracker. The
-[`v0.15.0` (proposed) milestone](https://github.com/scttfrdmn/burroughs/milestone/14) is still open, holding only
-its plan ([#1332](https://github.com/scttfrdmn/burroughs/issues/1332)) and its release block
-([#1368](https://github.com/scttfrdmn/burroughs/issues/1368)). This page will name the next milestone when one is
-scheduled. Filesystem and http for WASI 0.3, which that milestone's description carried over from `v0.14.0`, were not
-reached in `v0.15.0` either.
 
 ## Done in v0.14.0: WASI 0.3 for a single-threaded component
 
@@ -91,11 +123,15 @@ for GC or exception handling.
 
 ## Later
 
-- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.15.0` serves, including WASI 0.3's
-  filesystem and http. The contract's open component-model questions include §10.2 (implement the
-  canonical ABI in-house, or interoperate with wasm-tools/jco) and §10.6 (`GOOS=wasip3` ABI negotiation: which
+- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.16.0` serves. What `v0.16.0` names as not yet
+  reached includes a host-to-host stream copy, so a served response can be a body the host produced
+  ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)); and, on the Phase 4 fork's side, its later serving
+  slices, without which a Go handler's `Flush` pushes nothing and its trailers are neither read nor sent. CM 0.3.1 is
+  deferred (above). The contract's open component-model questions include §10.2 (implement the canonical ABI
+  in-house, or interoperate with wasm-tools/jco) and §10.6 (`GOOS=wasip3` ABI negotiation: which
   clauses become reference host requirements in an eventual Go port proposal).
-- **Stack switching** (v2): contract §7, with §10.5 (the continuation-walk interface for GC scanning) open.
+- **Stack switching** (v2): contract §7, with §10.5 (the continuation-walk interface for GC scanning) open. Named a
+  `v0.17.0` candidate by ruling 1 on #1370, and not scheduled.
 - **More component value kinds**: the component value surface grows when a guest needs a kind (ADR 0085's
   guest-driven rule). No specific next kind is scheduled.
 - **Preview 1 retirement**: `WASIP1Config` is described as an on-ramp, to be retired once a Go toolchain that emits

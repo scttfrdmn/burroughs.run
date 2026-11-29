@@ -5,7 +5,7 @@ wip: true
 # Working on Burroughs
 
 *For contributors: where the project's records are, how conformance is asked, and how the gates run. This page is
-drawn from the repository as of `v0.15.0` and its main branch on 2026-11-24, where main is the tag's commit. The repository's own files win where
+drawn from the repository as of `v0.16.0` and its main branch on 2026-11-28, where main is the tag's commit. The repository's own files win where
 they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
 is normative.*
 

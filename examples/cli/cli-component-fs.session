@@ -1,0 +1,4 @@
+burroughs run testdata/fs-run.wasm
+burroughs run --dir ./fs:/data testdata/fs-run.wasm
+burroughs run --scratch ./fs:/data testdata/fs-run.wasm
+cat fs/w.txt

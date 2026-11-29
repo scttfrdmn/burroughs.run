@@ -45,7 +45,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.15.0` (the release quoted below, when this page was last re-read):
+As of `v0.16.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -60,23 +60,30 @@ As of `v0.15.0` (the release quoted below, when this page was last re-read):
   values. The async component ABI, cancellation through `context`, and `wasi:cli/run` worlds work. Since
   `v0.13.0`, a component whose core module the spec rejects is refused at load, not run.
 - **WASI 0.3 is served to a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets`
-  TCP and name lookup. The network is denied unless granted, with `burroughs run --inherit-network` and
-  `--allow-ip-name-lookup` or their `ComponentConfig` fields. `v0.14.0`'s witness is C2
-  ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built by the Phase 4 fork for
-  `GOOS=wasip3` serves a client outside the instance under `burroughs run --inherit-network`, and every response is
-  byte-identical to what the same source built by stock Go serves, and to what wasmtime 49.0.3 serves. By default a
-  component executes guest code on one agent at a time.
+  TCP and name lookup, and since `v0.16.0` `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP. Each grant
+  is denied unless given: a directory with `--dir` (read-only) or `--scratch` (writable), the network with
+  `--inherit-network` (TCP and UDP) or `--allow-ip-name-lookup`, and outgoing HTTP with `--allow-http`, or their
+  `ComponentConfig` fields. A component that exports `wasi:http/handler` is served over HTTP by `burroughs serve`,
+  which grants outgoing HTTP as `wasmtime serve` does, or from Go by `Component.Handler()`, an `http.Handler`.
+  `v0.14.0`'s witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built
+  by the Phase 4 fork for `GOOS=wasip3` serves a client outside the instance under `burroughs run --inherit-network`,
+  and every response is byte-identical to what the same source built by stock Go serves, and to what wasmtime 49.0.3
+  serves. `v0.16.0`'s witness is C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)): a Go `net/http`
+  service built by the fork serves HTTP through `wasi:http` under `burroughs serve --dir`, reads its configuration
+  from the preopened directory on every request, and makes outgoing requests, and its client's output matches stock
+  Go's byte for byte. By default a component executes guest code on one agent at a time.
 - **WASI 0.3 across more than one thread** (since `v0.15.0`) is behind `gate:cm-shared-memory`, **off by default**
   (`BURROUGHS_CM_SHARED_MEMORY=1` turns it on). With it on, a component's canonical memory may be shared, and the
   component starts its own agents through the spawn door `burroughs:threads/spawn@0.1.0`; they execute guest code at
-  once. The release's witness is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a Go program at
+  once. `v0.15.0`'s witness is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a Go program at
   GOMAXPROCS 4, built by the Phase 4 fork, runs on four agents at once under `burroughs run`, and its output and its
   `net/http` server's answers match stock Go's byte for byte. Such a component is **Burroughs-only**: the Canonical
   ABI requires an unshared canonical memory, so no other engine accepts it. It does not run on Windows
   ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)).
-- **Not yet:** stack switching, WASI 0.3's filesystem and http, and two proposals that stay gated off (GC and
-  exception handling). Linux and macOS (64-bit) are built and tested; Windows runs the tests in a separate CI
-  workflow as a measurement, not a gate, and is unsupported.
+- **Not yet:** stack switching, and two proposals that stay gated off (GC and exception handling). A WASI 0.2
+  component is still granted no directory, and gets no clocks, random, sockets or http. Linux and macOS (64-bit) are
+  built and tested; Windows runs the tests in a separate CI workflow as a measurement, not a gate, and is
+  unsupported.
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 

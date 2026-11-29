@@ -1,0 +1,23 @@
+$ burroughs serve
+usage: burroughs serve [--addr HOST:PORT] [--dir HOST[:/GUEST]]... [--scratch HOST[:/GUEST]]... [--inherit-network] [--allow-ip-name-lookup] <file.wasm>
+
+Serves a component's wasi:http/handler@0.3 export over HTTP, as wasmtime serve does: each request is a call of
+its handle, on an instance of its own. It prints "Serving HTTP on http://ADDR/" on stderr once it listens,
+and serves until interrupted. wasi:cli/run is never called.
+
+The component may send outgoing HTTP (wasi:http/client), as under wasmtime serve, so serve takes no --allow-http.
+--dir, --scratch, --inherit-network and --allow-ip-name-lookup are run's, with the same syntax and meaning.
+  -addr string
+    	the address to listen on, HOST:PORT; a port of 0 listens on one the system chooses, and the address served is printed (default "0.0.0.0:8080")
+  -allow-ip-name-lookup
+    	grant the component wasi:sockets/ip-name-lookup, as for run
+  -dir value
+    	grant the component a READ-ONLY directory as HOST[:/GUEST], ONE colon (repeatable), as for run
+  -inherit-network
+    	grant the component wasi:sockets TCP and UDP to any address, as for run
+  -scratch value
+    	grant the component a WRITABLE directory as HOST[:/GUEST] (repeatable), as for run
+[exit 2]
+$ burroughs serve testdata/p3hello.wasm
+burroughs: testdata/p3hello.wasm exports no wasi:http/handler@0.3 handle, so there is nothing to serve (it exports wasi:cli/run, which serve never calls; run it with burroughs run)
+[exit 2]

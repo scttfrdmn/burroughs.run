@@ -4,10 +4,11 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.15.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. No non-test file in the root package changed between `v0.14.0` and
-`v0.15.0`. Behaviour marked **observed** was checked by running programs:
-most of it is in the example programs this site's CI runs against every release (see the tutorials), and the rest
+*Written against `v0.16.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. Between `v0.15.0` and `v0.16.0`, two non-test files in the
+root package changed: `component.go` (`ComponentConfig.Preopens` and `AllowHTTP`, `Component.Handler`, and their
+documentation) and `wasi.go` (`Preopen`'s documentation only). Behaviour marked **observed** was checked by running
+programs: most of it is in the example programs this site's CI runs against every release (see the tutorials), and the rest
 was checked with one-off programs during the site's fact pass at `v0.11.0`. Where a doc comment and the code
 disagree, what is described here is what the code does. The Go declarations on this page are excerpts of the API, labelled as
 fragments; the runnable programs are in the tutorials.*
@@ -24,6 +25,9 @@ The package has four entry points, one per kind of artifact:
 | a WASI preview 1 command (`_start`) | `WASIP1Config.Run` | the guest's exit code |
 | a component whose typed exports you want to call | `burroughs.LoadComponent` / `ComponentConfig.LoadComponent` | `*Component` |
 | a component exporting `wasi:cli/run` | `ComponentConfig.Run` | the guest's exit code |
+
+A loaded `*Component` that exports `wasi:http/handler` can also be served over HTTP: `Component.Handler()` returns an
+`http.Handler` (since `v0.16.0`; see [Serving HTTP](#serving-http-componenthandler)).
 
 Three detection helpers read a module's header and sections **without instantiating it**:
 
@@ -90,6 +94,7 @@ func (in *Instance) Deferred() error
   These caller mistakes match **none** of the sentinels: they are plain errors. A trap returns a `*Trap`. An
   instruction the interpreter does not implement returns `ErrUnsupported`, when it is reached rather than when the
   module loads.
+
 - **A call whose guest waits for ever blocks.** An infinite `memory.atomic.wait32` or `wait64` with no other agent
   to notify it never returns, as in wasmtime 49.0.3. Before `v0.14.0` it could end your whole process at once with
   Go's *"all goroutines are asleep - deadlock!"* ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR
@@ -174,6 +179,9 @@ func (c WASIP1Config) Run(wasm []byte) (exitCode int, err error)
 func (c WASIP1Config) IsCommand(wasm []byte) (bool, error)
 ```
 
+Since `v0.16.0` a component takes the same `Preopen` values, through `ComponentConfig.Preopens`
+([below](#directories-preopens)).
+
 `Run` decodes, validates, links the module against the preview-1 host, and runs `_start`.
 
 - When the guest calls **`proc_exit(n)`**, `Run` returns `(n, nil)`. A non-zero exit is not an error.
@@ -244,29 +252,46 @@ type ComponentConfig struct {
 	Stderr   io.Writer // nil DISCARDS (not os.Stderr)
 	Features []Feature
 
-	InheritNetwork  bool // wasi:sockets TCP may reach any address; false, the default, denies the network
+	InheritNetwork  bool // wasi:sockets TCP and UDP may reach any address; false, the default, denies the network
 	AllowNameLookup bool // wasi:sockets/ip-name-lookup.resolve-addresses; false, the default, denies it
+	AllowHTTP       bool // wasi:http/client.send; false, the default, answers HTTP-request-denied at the call
+
+	Preopens []Preopen // the directories wasi:filesystem@0.3 grants; empty, the default, grants none
 }
 ```
 
 **The nil defaults are the opposite of `WASIP1Config`'s on purpose.** A component is embedded in your program, so
-it gets no terminal unless you hand it a writer. There is no `Env` and no `Preopens`: a component gets no environment
-variables and no filesystem through this type.
+it gets no terminal unless you hand it a writer. There is no `Env`: a component gets no environment variables
+through this type. `Preopens` is new in `v0.16.0` (below); before, a component got no filesystem either.
 
 **The network is denied unless you grant it** (since `v0.14.0`). The two grants are independent, as they are in
 wasmtime, and each zero value denies:
 
-- **`InheritNetwork`** grants WASI 0.3's `wasi:sockets` TCP to any address, as a client (`connect`) and as a server
-  (`bind`, `listen`, and the stream of accepted sockets). Without it, `tcp-socket.create` answers `access-denied`,
-  which is what wasmtime 49.0.3 answers with no network flag (ADR 0123).
+- **`InheritNetwork`** grants WASI 0.3's `wasi:sockets` TCP and, since `v0.16.0`, UDP to any address (ADR 0123,
+  ADR 0140). TCP is granted as a client (`connect`) and as a server (`bind`, `listen`, and the stream of accepted
+  sockets), and UDP's `udp-socket` is served whole: all fifteen functions. Without it, `tcp-socket.create` and
+  `udp-socket.create` answer `access-denied`, which is what wasmtime 49.0.3 answers with no network flag. **An
+  embedder who already granted TCP now grants UDP too**, as wasmtime's `-S inherit-network` does; no separate UDP
+  field was added, on Scott's ruling on [#1376](https://github.com/scttfrdmn/burroughs/issues/1376).
 - **`AllowNameLookup`** grants `wasi:sockets/ip-name-lookup`'s `resolve-addresses`. Without it, every name answers
   `permanent-resolver-failure`, as wasmtime 49.0.3 does without `-S allow-ip-name-lookup`. With it, an IP literal is
   answered as given, a syntactically invalid name is `invalid-argument`, and any other name is looked up by Go's
   resolver. A non-ASCII name is `invalid-argument` and a percent sign is refused, since the engine does no IDNA or
   percent-decoding ([#1287](https://github.com/scttfrdmn/burroughs/issues/1287); ADR 0126).
 
-`Run` and `LoadComponent` pass both fields through the same way. They are what `burroughs run --inherit-network` and
-`--allow-ip-name-lookup` set.
+**Outgoing HTTP is denied at the call unless you grant it** (since `v0.16.0`, ADR 0135). `AllowHTTP` grants
+`wasi:http/client@0.3`'s `send`, an outgoing request over Go's `net/http`, as wasmtime's `-S http` does, and is
+independent of the two network grants. Its zero value denies the call and not the link: a component that imports
+`wasi:http` instantiates, its `fields`, `request`, `request-options` and `response` resources work, and `send`
+answers `HTTP-request-denied`. wasmtime 49.0.3 instead refuses to link such a component without the flag, which is a
+named divergence, on Scott's ruling on [#1375](https://github.com/scttfrdmn/burroughs/issues/1375). Each request gets
+a context that `Close` cancels. The client also diverges from wasmtime 49.0.3 in three named ways: a `DNS-error`'s
+`rcode` is none where wasmtime's is a string, response headers come in sorted order (Go's `Header` is a map), and a
+value carried through a transmission future has its strings made none
+([#1395](https://github.com/scttfrdmn/burroughs/issues/1395)).
+
+`Run` and `LoadComponent` pass all four grants through the same way. They are what `burroughs run --dir` and
+`--scratch`, `--inherit-network`, `--allow-ip-name-lookup` and `--allow-http` set.
 
 At load:
 
@@ -291,6 +316,9 @@ At load:
   `BURROUGHS_CM_SHARED_MEMORY=1` is set (see [below](#wasi-03-across-more-than-one-thread-gated-off-by-default)).
   Since `v0.15.0` the message names the Canonical ABI's rule and that variable
   ([#1335](https://github.com/scttfrdmn/burroughs/issues/1335)); the sentinel is unchanged.
+- **since `v0.16.0`**, a component that imports `wasi:http@0.3` links whatever `AllowHTTP` says, where it was refused
+  at link ([#1383](https://github.com/scttfrdmn/burroughs/issues/1383)); and a `Preopen` whose `Host` is not an
+  existing directory fails the load, naming it.
 
 `ComponentConfig.Run` calls the `wasi:cli/run` export and returns `(code, nil)` for a guest exit, or `(0, err)` for a
 load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
@@ -309,7 +337,37 @@ as a parameter or a sync call's result, moves from the caller's table to the cal
 handle (a `borrow`, a `stream`, a `future`, an `error-context`, a guest resource's `own`, or a handle inside an
 aggregate), or any handle through the adapter or an async lower, is refused by name at the call, citing #1281; through `Component.Call` that refusal is `ErrUnsupported` (observed). Before, the
 handle crossed as a raw table index, and the callee read whatever its own table held at that index. Moving the rest
-is [#1317](https://github.com/scttfrdmn/burroughs/issues/1317).
+is [#1317](https://github.com/scttfrdmn/burroughs/issues/1317). Since `v0.16.0`, such a caller is resolved at its
+callee's `task.return` and the callee runs on to its exit, as the pin resolves it, and a callee's trap locks the
+store ([#1384](https://github.com/scttfrdmn/burroughs/issues/1384), ADR 0136). Before, a callee that returned and then
+waited for its caller deadlocked, and a callee's trap resolved its caller with nothing.
+
+### Directories: `Preopens`
+
+Since `v0.16.0` (ADR 0133, 0134 and 0138), `Preopens` grants a component directories through WASI 0.3's
+`wasi:filesystem`, with the same `Preopen` values a `WASIP1Config` takes:
+
+- **`get-directories` gives each grant under its `Guest` name**, or under its `Host` path when `Guest` is empty, and
+  mints a descriptor per grant at each call. The zero value grants nothing, and there is no other way in. There is no
+  feature gate: like `InheritNetwork`, it is a grant that denies by default.
+- **Read-only unless `Writable`.** A read-only grant is `descriptor-flags.read`, and refuses a write, a create or a
+  truncate with `read-only`. `Writable: true` is `read|mutate-directory`: the component may create, truncate, write,
+  remove and rename beneath it.
+- **A grant cannot be left.** Every grant, read-only ones too, resolves paths through an `os.Root` opened for it, so a
+  `..`, a symlink pointing out, or an absolute path fails `not-permitted`.
+- **A `Host` that is not an existing directory fails the run or the load**, naming it. The slice is copied, so a
+  later change to it does not reach a running component.
+- **Every `descriptor` method that wasip3 0.8.0's WIT declares is served:** the reads, writes and stats (ADR 0133),
+  `read-directory` (ADR 0134), and the mutations, links, sizes, times, `sync`, `advise`, metadata hashes,
+  `is-same-object` and `append-via-stream` (ADR 0138).
+- **Named departures from wasmtime 49.0.3:** a link or a rename across two grants is `cross-device`; a directory
+  opened without `mutate-directory` refuses each mutation (`read-only`); a symlink's own times are `unsupported`,
+  since `os.Root` has no `Lchtimes`.
+- **Limits:** `open-at` and `stat-at` answer `other` for an empty path, where the other methods answer `no-entry`
+  ([#1403](https://github.com/scttfrdmn/burroughs/issues/1403)), and an append is not atomic against another
+  process's (ADR 0138).
+- **WASI 0.3 only.** A `wasi:filesystem@0.2` component is granted nothing: its `get-directories` still answers an
+  empty list.
 
 ### WASI 0.3 across more than one thread (gated, off by default)
 
@@ -342,6 +400,7 @@ component loads. No `ComponentConfig` field or `Feature` reaches it, and the gat
 func (c *Component) Exports() []string
 func (c *Component) Call(ctx context.Context, name string, args ...ComponentValue) ([]ComponentValue, error)
 func (c *Component) Close() error
+func (c *Component) Handler() http.Handler // since v0.16.0; see Serving HTTP, below
 ```
 
 - **Names**: a top-level function is called by its bare name (`"addrec"`). A function inside an exported
@@ -352,7 +411,11 @@ func (c *Component) Close() error
   flight together, **but they execute one at a time**. Another call can run only when the current one suspends
   (ADR 0101). For parallel guest execution, use separate `Component`s, or, behind the default-off
   `gate:cm-shared-memory`, a component that spawns its own agents
-  ([above](#wasi-03-across-more-than-one-thread-gated-off-by-default)).
+  ([above](#wasi-03-across-more-than-one-thread-gated-off-by-default)). Requests through `Handler()` run in
+  parallel, because each runs on an instance of its own ([below](#serving-http-componenthandler)).
+- **An async export whose result carries an `own` is refused by `Call`** (since `v0.16.0`,
+  [#1384](https://github.com/scttfrdmn/burroughs/issues/1384)), by name and before the guest runs, since `Call` has no
+  table to take the handle into. It used to run the guest and trap its `task.return`, locking the store.
 - **Cancellation**: cancelling `ctx` delivers the component model's cancel event. The guest runs its own
   cancellation path, and `Call` returns `ErrCancelled` once the task has actually ended. A call that finishes before
   the cancellation takes effect returns its result normally. *(Not demonstrated in these docs: no fixture used here
@@ -368,7 +431,45 @@ func (c *Component) Close() error
 - **`Close`** cancels in-flight calls, waits a bounded time, then releases the component's engine threads and host
   state. It returns `ErrCloseIncomplete` if the bound was reached. It is idempotent: a second `Close` returns `nil`
   (observed). After `Close`, `Call` returns `ErrComponentClosed` (observed: `the component is closed: "ok" was not
-  called`). Close every component you load.
+  called`). Since `v0.16.0` it also closes the component's `Handler`, within the same bound. Close every component
+  you load.
+
+### Serving HTTP: `Component.Handler()`
+
+Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttfrdmn/burroughs/issues/1375)),
+`Handler()` serves the component's `wasi:http/handler@0.3` export as an `http.Handler`. It is what
+[`burroughs serve`](cli.md#burroughs-serve) serves. You own the listener, TLS and timeouts, through whatever
+`http.Server` you serve it with.
+
+- **Each request is a call of `handle`**, given the request and answered when the guest's `task.return` hands back
+  its response (ADR 0136). The request crosses as an own `request`: its method, its target's path and query, its
+  headers (lowercased, sorted, immutable, and without the names `wasi:http` forbids), and its body as a stream the
+  guest reads as the client sends it, with its trailers at the end.
+- **The response's status and headers are written, and flushed, when `handle` returns.** Its body is copied to the
+  client as the guest writes it, after `handle` has returned, and its trailers are sent when the request's `TE`
+  header names `trailers`.
+- **Failures:** an `error-code`, a trap before the answer, or an instance that cannot be made is answered with a
+  fixed 500 page, `wasmtime serve`'s with `burroughs` in it. A trap after the answer ends the body with what was
+  written and no trailers, as on wasmtime. Trailers the guest resolves as an error cut the connection. A client that
+  goes away cancels nothing: a handler still running runs on, and one writing its body is told its reader has gone.
+- **Each request runs on an instance of its own**, made from the component's bytes and its `ComponentConfig`, never
+  on the instance `Call` reaches. An instance is reused only once its earlier request's task has exited cleanly, so
+  requests run in parallel, and a request may see state an earlier one on the same instance left. Up to 16 idle
+  instances are kept, with no knob. Every instance writes to the configured `Stdout` and `Stderr`, one write at a
+  time, and reads an empty stdin.
+- **`wasi:cli/run` is never called.** A component that exports no handler is not refused by `Handler`, which has no
+  error to return: every request is answered with the 500 page. Ask `Exports()` first, as `burroughs serve` does.
+- **`Close` closes the handler**: requests still being served have their tasks cancelled and their instances closed,
+  and a request after `Close` is answered with the page. Reaching `Close`'s bound there is `ErrCloseIncomplete` too.
+  `Handler()` returns the same handler each time.
+- **Not built:** a response whose body is a stream the host produces, such as a `send` response's body handed straight
+  back, needs a host-to-host copy, and is answered with the page
+  ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)).
+- **Witnesses and named divergences.** `p3serve`, a Rust `wasm32-wasip3` guest, matches wasmtime 49.0.3 `serve`'s
+  reading on all 24 of its rows, and C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)) serves a
+  fork-built Go `net/http` service through it. The named divergences from wasmtime are reuse counted to the task's
+  exit, not its return; the page's name; no log line for an `error-code`; header names in Go's canonical spelling and
+  sorted order; and an empty environment (wasmtime sets `INSTANCE_ID`) and an empty stdin.
 
 ### `ComponentValue` and `ComponentType`
 
@@ -422,7 +523,7 @@ Every sentinel is matched with `errors.Is`. The wrapped message carries the deta
 | `ErrCancelled` | a `Component.Call` whose context was cancelled, after the task ended | component call |
 | `ErrComponentClosed` | a `Component.Call` after `Close` | component call |
 | `ErrInstanceLocked` | a `Component.Call` after an earlier trap. Wraps that `*Trap`. | component call |
-| `ErrCloseIncomplete` | `Close` hit its bound with calls still cancelling | `Close` |
+| `ErrCloseIncomplete` | `Close` hit its bound with calls, or requests its `Handler` serves, still cancelling | `Close` |
 | `*Trap` (type) | the module ran correctly and the program trapped | call or run |
 
 A sketch of a complete switch is in [tutorial 4](tutorials/04-traps-and-refusals.md).

@@ -36,8 +36,10 @@ disagree, the engine wins; every page is marked work in progress.
   difference from the committed expected output. `--update` rewrites the expected files instead (review the diff:
   the docs include those files). `BURROUGHS_TAG=vX.Y.Z` tests a specific release.
 - **`scripts/release_snippet.py`** fetches `CHANGELOG.md` at the latest tag and writes that version's lead paragraphs
-  and Known limits to `generated/release.md`. It fails if the limit on second shared-memory threads (#1122)
-  disappears, so the landing page's own prose is re-read when that changes. `--check` compares instead of writing.
+  and Known limits to `generated/release.md`. It fails while any page outside the blog carries a version marker
+  ("Written against `vX.Y.Z`", "As of `vX.Y.Z`", "as of `vX.Y.Z`") naming another release, so each marked page is
+  re-read and its marker moved at every release. (This replaced a guard keyed to the #1122 limit, which fired once, on
+  `v0.12.0`.) `--check` compares instead of writing.
 - **`scripts/check_code_blocks.py`** fails if any fenced code block under `docs/` is neither included from
   `examples/` (with `pymdownx.snippets`, so it is byte-identical to the tested file), nor labelled
   `{ .lang .fragment }` (rendered as "Fragment: not run by this site's CI"), nor a Mermaid diagram.

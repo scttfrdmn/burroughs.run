@@ -90,5 +90,6 @@ Run it with `go run .` in `examples/wasip1/host/`. It prints:
   real threads through this same path. The fork is not published. At `v0.12.0` a guest that called
   `runtime.LockOSThread` and then needed another M crashed the fork's runtime; the fork's fix has since merged
   ([#1157](https://github.com/scttfrdmn/burroughs/issues/1157)). See [Known limits](../limits-and-status.md).
+
 - Only a subset of preview 1 is implemented for writes. Twenty functions still answer `ENOSYS` (ADR 0091's amendment counts 21; the host refuses 20).
   If your guest needs one, it gets that error back. It does not crash.
