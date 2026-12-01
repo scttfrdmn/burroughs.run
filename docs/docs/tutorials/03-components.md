@@ -80,7 +80,8 @@ Run with `go run .` in `examples/component/`:
   since `v0.16.0` a filesystem, outgoing and incoming HTTP, and UDP, each denied unless granted (see
   [WASI coverage](../limits-and-status.md#wasi-coverage)).
 - **Calls into one `Component` run one at a time**, interleaving only where a call suspends. Load several
-  components for parallelism (`Component.Handler()` does that for you, one instance per request). Since `v0.15.0`, a
+  components for parallelism (`Component.Handler()` does that for you, by default one instance per request). Since
+  `v0.15.0`, a
   component can also run guest code on several agents at once, by
   spawning them itself through `burroughs:threads/spawn@0.1.0`, but only behind `gate:cm-shared-memory`, which is
   off by default (`BURROUGHS_CM_SHARED_MEMORY=1`) and Burroughs-only; see the

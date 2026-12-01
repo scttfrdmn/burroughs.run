@@ -45,7 +45,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.16.0` (the release quoted below, when this page was last re-read):
+As of `v0.17.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -64,14 +64,22 @@ As of `v0.16.0` (the release quoted below, when this page was last re-read):
   is denied unless given: a directory with `--dir` (read-only) or `--scratch` (writable), the network with
   `--inherit-network` (TCP and UDP) or `--allow-ip-name-lookup`, and outgoing HTTP with `--allow-http`, or their
   `ComponentConfig` fields. A component that exports `wasi:http/handler` is served over HTTP by `burroughs serve`,
-  which grants outgoing HTTP as `wasmtime serve` does, or from Go by `Component.Handler()`, an `http.Handler`.
-  `v0.14.0`'s witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built
+  which grants outgoing HTTP as `wasmtime serve` does, or from Go by `Component.Handler()`, an `http.Handler`. By
+  default each request runs on an instance of its own. Since `v0.17.0`, every instance is made from the component's
+  one loaded form, and `--max-instance-tasks N` (or `ComponentConfig.MaxInstanceTasks`) lets up to N requests share an
+  instance, each joining only while every request already in it is waiting; setting it asserts that the component
+  supports that. `v0.14.0`'s witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built
   by the Phase 4 fork for `GOOS=wasip3` serves a client outside the instance under `burroughs run --inherit-network`,
   and every response is byte-identical to what the same source built by stock Go serves, and to what wasmtime 49.0.3
   serves. `v0.16.0`'s witness is C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)): a Go `net/http`
   service built by the fork serves HTTP through `wasi:http` under `burroughs serve --dir`, reads its configuration
   from the preopened directory on every request, and makes outgoing requests, and its client's output matches stock
-  Go's byte for byte. By default a component executes guest code on one agent at a time.
+  Go's byte for byte. `v0.17.0`'s witness is C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)): a Go
+  `net/http` service built by the fork, under `burroughs serve --max-instance-tasks 8`, holds eight requests in one
+  instance, streams a response its client reads in pieces, sends and reads trailers, and sees a departed client end
+  its request context. Its client's output matches stock Go's byte for byte, except on five lines where it matches
+  wasmtime 49.0.3's. What serving costs against `v0.16.0` is measured in the release block below. By default a
+  component executes guest code on one agent at a time, and a served instance holds one request at a time.
 - **WASI 0.3 across more than one thread** (since `v0.15.0`) is behind `gate:cm-shared-memory`, **off by default**
   (`BURROUGHS_CM_SHARED_MEMORY=1` turns it on). With it on, a component's canonical memory may be shared, and the
   component starts its own agents through the spawn door `burroughs:threads/spawn@0.1.0`; they execute guest code at

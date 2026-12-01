@@ -6,7 +6,7 @@ wip: true
 
 ***Subject to change**. This page states only what is decided or scheduled, without dates.
 The authority is the GitHub tracker: milestones are the phase ladder, and an issue joins a milestone when it is
-scheduled, not when it is filed. Read on 2026-11-28, after `v0.16.0`.*
+scheduled, not when it is filed. Read on 2026-12-01, after `v0.17.0`.*
 
 ## The phase ladder
 
@@ -17,20 +17,57 @@ The project moves through a sequence of artifacts. Each rung corresponds to sect
 | **v0**: interpreter | — | decoder, internal form, validator, interpreter; the MVP core suite green; every Wasm 3.0 gate present with its default a recorded decision | **done**, at `v0.4.0` |
 | **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **current phase.** Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`; host-started threads are not built. |
 | **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | not started |
-| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. |
+| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. |
 
 Engine releases are `0.x` minors, each mapped to a milestone. `1.0.0` is reserved and is not on this page.
 
 ## Next: not yet planned
 
-No milestone after `v0.16.0` exists on the tracker. The
-[`v0.16.0` milestone](https://github.com/scttfrdmn/burroughs/milestone/15) closed at the cut, with its plan
-([#1370](https://github.com/scttfrdmn/burroughs/issues/1370)) and its release block
-([#1420](https://github.com/scttfrdmn/burroughs/issues/1420)) shut. This page will name the next milestone when one is
-scheduled. Two of Scott's rulings on that plan, of 2026-11-24, bear on what follows, and neither schedules anything:
-ruling 1 calls v2 (stack switching) *"a v0.17.0 candidate"*, and ruling 2 defers CM 0.3.1 *"to its own milestone once
-a Go guest needs one of its features"*. A third, ruling 3, leaves open whether `gate:cm-shared-memory` ever defaults
-on; until Scott decides, no flip is proposed.
+No milestone after `v0.17.0` exists on the tracker. `v0.17.0` was cut on 2026-12-01
+([#1470](https://github.com/scttfrdmn/burroughs/issues/1470)), and its plan
+([#1422](https://github.com/scttfrdmn/burroughs/issues/1422)) is shut. Its
+[milestone](https://github.com/scttfrdmn/burroughs/milestone/16) closes with the release issue once this site serves
+the release. This page will name the next milestone when one is scheduled. Scott's direction for `v0.17.0`, of 2026-11-29, chose *"Go services, usable"* over closing v1's public
+surface, opening v2 (stack switching) and a compiler, and the plan left each of those out of scope, with CM 0.3.1 and
+a `gate:cm-shared-memory` flip; none is on a release milestone. The rulings of 2026-11-24 on `v0.16.0`'s plan
+stand: CM 0.3.1 is deferred *"to its own milestone once a Go guest needs one of its features"*, and whether
+`gate:cm-shared-memory` ever defaults on is left open, so until Scott decides, no flip is proposed.
+
+## Done in v0.17.0: Go services on Burroughs, usable
+
+`v0.17.0` (2026-12-01) makes the `v0.16.0` path fit for Go services, on the plan
+[#1422](https://github.com/scttfrdmn/burroughs/issues/1422). No gate flips.
+
+- **Serve makes every instance from one loaded form** (E1, [#1425](https://github.com/scttfrdmn/burroughs/issues/1425),
+  ADR 0141): a component is decoded and validated once, where each served instance decoded and validated it again.
+- **Every load, call and served request costs less** (E4, E2 and E5: [#1435](https://github.com/scttfrdmn/burroughs/issues/1435),
+  [#1426](https://github.com/scttfrdmn/burroughs/issues/1426) and [#1436](https://github.com/scttfrdmn/burroughs/issues/1436),
+  ADRs 0142 to 0147), with the spec suite's board unchanged in every lane. Against `v0.16.0`, with eight keep-alive
+  clients at the default ceiling, `burroughs serve` answers about 66% more requests a second, with p50 about 38% and
+  p99 about 40% lower, measured on janus (x86-64) in task 296. arm64 is unmeasured
+  ([#1467](https://github.com/scttfrdmn/burroughs/issues/1467)).
+- **A served instance can take more than one request** (E3, [#1429](https://github.com/scttfrdmn/burroughs/issues/1429),
+  ADR 0148), up to `ComponentConfig.MaxInstanceTasks` or `burroughs serve --max-instance-tasks N`, whose default is
+  one, on Scott's ruling.
+- **D1's follow-ups** ([#1424](https://github.com/scttfrdmn/burroughs/issues/1424)), among them two of `v0.16.0`'s
+  limits fixed ([#1403](https://github.com/scttfrdmn/burroughs/issues/1403) and
+  [#1416](https://github.com/scttfrdmn/burroughs/issues/1416)).
+- **Three serve repairs, by default:** a fixed-length response read whole resolves its transmission future `ok`
+  ([#1434](https://github.com/scttfrdmn/burroughs/issues/1434)), an unread request body on a closing connection is
+  drained ([#1445](https://github.com/scttfrdmn/burroughs/issues/1445), ADR 0149), and a departure cuts the body
+  however late its abort lands ([grave #1457](https://github.com/scttfrdmn/burroughs/issues/1457)).
+- **The milestone's outcome witness is C5** ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)): a Go
+  `net/http` service built by the Phase 4 fork (which is not published) holds eight requests in one instance under
+  `burroughs serve --max-instance-tasks 8`, streams a response, sends and reads trailers, and sees a departed client
+  end its request context, and its client's output matches stock Go's byte for byte, except on five lines where it
+  matches wasmtime 49.0.3's. The Go side is the fork's rows F14 (streamed bodies, trailers both ways, the
+  transmission future and cancel) and F15 (N tasks on one instance).
+
+The public API it adds is `ComponentConfig.MaxInstanceTasks` and `burroughs serve --max-instance-tasks N`, and
+nothing else. Its known limits, among them serve's body accounting
+([#1438](https://github.com/scttfrdmn/burroughs/issues/1438)), are on [Known limits and status](limits-and-status.md).
+The costs it found and left are filed: [#1443](https://github.com/scttfrdmn/burroughs/issues/1443),
+[#1449](https://github.com/scttfrdmn/burroughs/issues/1449) and [#1451](https://github.com/scttfrdmn/burroughs/issues/1451).
 
 ## Done in v0.16.0: WASI 0.3 for ordinary Go services
 
@@ -123,15 +160,16 @@ for GC or exception handling.
 
 ## Later
 
-- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.16.0` serves. What `v0.16.0` names as not yet
+- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.17.0` serves. What `v0.17.0` names as not yet
   reached includes a host-to-host stream copy, so a served response can be a body the host produced
-  ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)); and, on the Phase 4 fork's side, its later serving
-  slices, without which a Go handler's `Flush` pushes nothing and its trailers are neither read nor sent. CM 0.3.1 is
-  deferred (above). The contract's open component-model questions include §10.2 (implement the canonical ABI
-  in-house, or interoperate with wasm-tools/jco) and §10.6 (`GOOS=wasip3` ABI negotiation: which
-  clauses become reference host requirements in an eventual Go port proposal).
+  ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)). The Phase 4 fork's streaming and trailers, which
+  `v0.16.0` named as not built, are built as its row F14, and `v0.17.0`'s C5 reads them. CM 0.3.1 is deferred
+  (above). The contract's open component-model questions include §10.2 (implement the canonical ABI in-house, or
+  interoperate with wasm-tools/jco) and §10.6 (`GOOS=wasip3` ABI negotiation: which clauses become reference host
+  requirements in an eventual Go port proposal).
 - **Stack switching** (v2): contract §7, with §10.5 (the continuation-walk interface for GC scanning) open. Named a
-  `v0.17.0` candidate by ruling 1 on #1370, and not scheduled.
+  `v0.17.0` candidate by ruling 1 on #1370, it was left out of `v0.17.0` by Scott's direction on #1422, and is not
+  scheduled.
 - **More component value kinds**: the component value surface grows when a guest needs a kind (ADR 0085's
   guest-driven rule). No specific next kind is scheduled.
 - **Preview 1 retirement**: `WASIP1Config` is described as an on-ramp, to be retired once a Go toolchain that emits

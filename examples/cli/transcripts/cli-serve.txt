@@ -1,12 +1,17 @@
 $ burroughs serve
-usage: burroughs serve [--addr HOST:PORT] [--dir HOST[:/GUEST]]... [--scratch HOST[:/GUEST]]... [--inherit-network] [--allow-ip-name-lookup] <file.wasm>
+usage: burroughs serve [--addr HOST:PORT] [--dir HOST[:/GUEST]]... [--scratch HOST[:/GUEST]]... [--inherit-network] [--allow-ip-name-lookup] [--max-instance-tasks N] <file.wasm>
 
 Serves a component's wasi:http/handler@0.3 export over HTTP, as wasmtime serve does: each request is a call of
-its handle, on an instance of its own. It prints "Serving HTTP on http://ADDR/" on stderr once it listens,
-and serves until interrupted. wasi:cli/run is never called.
+its handle, by default on an instance of its own. It prints "Serving HTTP on http://ADDR/" on stderr once it
+listens, and serves until interrupted. wasi:cli/run is never called.
 
 The component may send outgoing HTTP (wasi:http/client), as under wasmtime serve, so serve takes no --allow-http.
 --dir, --scratch, --inherit-network and --allow-ip-name-lookup are run's, with the same syntax and meaning.
+
+With --max-instance-tasks above 1, a request joins an instance already serving only when every task in it is parked,
+and a task that fails retires its instance. Setting it asserts the component supports concurrent tasks:
+a Rust guest on wit-bindgen 0.61.1's no-std wasip3 runtime panics on a second task, the fork's Go reactor
+before F15 traps one by name, and an unknown guest's failure may be silent.
   -addr string
     	the address to listen on, HOST:PORT; a port of 0 listens on one the system chooses, and the address served is printed (default "0.0.0.0:8080")
   -allow-ip-name-lookup
@@ -15,6 +20,8 @@ The component may send outgoing HTTP (wasi:http/client), as under wasmtime serve
     	grant the component a READ-ONLY directory as HOST[:/GUEST], ONE colon (repeatable), as for run
   -inherit-network
     	grant the component wasi:sockets TCP and UDP to any address, as for run
+  -max-instance-tasks int
+    	the most requests one instance serves at once, each counted until its task exits; at least 1 (default 1)
   -scratch value
     	grant the component a WRITABLE directory as HOST[:/GUEST] (repeatable), as for run
 [exit 2]

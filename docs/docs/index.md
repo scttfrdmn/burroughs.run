@@ -4,7 +4,7 @@ wip: true
 
 # Burroughs user documentation
 
-*Written against `v0.16.0` (tagged 2026-11-28). Every example program, expected output and CLI transcript on these
+*Written against `v0.17.0` (tagged 2026-12-01). Every example program, expected output and CLI transcript on these
 pages is included from this site's `examples/` directory, which the site's CI runs against the latest Burroughs
 release before anything publishes. A code block that is not run that way is labelled as a fragment.*
 
@@ -17,7 +17,7 @@ is how that is checked. Where a design choice has to favour one kind of guest, i
 The pipeline is decoder, then internal form, then validator, then interpreter. **There is no compiler**, and none is
 on the published roadmap.
 
-## Status at v0.16.0, in one screen
+## Status at v0.17.0, in one screen
 
 | Area | State |
 | --- | --- |
@@ -29,7 +29,7 @@ on the published roadmap.
 | WASI preview 1 (`wasip1` commands) | Public path: `WASIP1Config.Run` and `burroughs run`. |
 | Component model, async ABI, component-model threads | On by default. Values that cross the boundary: `u32`, `string`, `list`, `record`. A component whose core module the spec rejects is refused at load (since `v0.13.0`), and so, since `v0.14.0`, is one whose canon options break the component model's validation rules ([#1314](https://github.com/scttfrdmn/burroughs/issues/1314)). |
 | WASI 0.3 host for components | **Since `v0.14.0`:** `wasi:cli` (stdin, stdout, stderr, environment, exit), `wasi:clocks`, `wasi:random`, `wait-for` and `wait-until`, `wasi:sockets` TCP, and name lookup. **Since `v0.16.0`:** `wasi:filesystem` (every `descriptor` method) beneath each granted directory, `wasi:http` outgoing and incoming, and UDP. Each grant denies by default: directories (`ComponentConfig.Preopens`; `burroughs run --dir`, read-only, and `--scratch`, writable), the network (`InheritNetwork`, which grants TCP and UDP, and `AllowNameLookup`; `--inherit-network` and `--allow-ip-name-lookup`), and outgoing HTTP (`AllowHTTP`; `--allow-http`). A component that imports `wasi:http` links and runs ungranted, and its `send` answers `HTTP-request-denied`. `v0.14.0`'s witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built by the Phase 4 fork for `GOOS=wasip3`, run under `burroughs run --inherit-network`, serves a client outside the instance, and every response is byte-identical to what the same source built by stock Go serves, and to what wasmtime 49.0.3 serves. By default a component executes guest code on one agent at a time. |
-| Serving HTTP | **Since `v0.16.0`:** `burroughs serve` and `Component.Handler()` serve a component's `wasi:http/handler` export, each request on an instance of its own, as `wasmtime serve` does (ADR 0137). `v0.16.0`'s witness is C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)): a Go `net/http` service built by the Phase 4 fork serves HTTP under `burroughs serve --dir`, reads its configuration from the preopened directory on every request, and makes outgoing requests, and its client's output matches stock Go's byte for byte. |
+| Serving HTTP | **Since `v0.16.0`:** `burroughs serve` and `Component.Handler()` serve a component's `wasi:http/handler` export, by default each request on an instance of its own, as `wasmtime serve` does (ADR 0137). **Since `v0.17.0`:** every instance is walked from the component's one loaded form, which is decoded and validated once (ADR 0141), and `ComponentConfig.MaxInstanceTasks` (`burroughs serve --max-instance-tasks N`, default 1) lets one instance hold up to N requests, a request joining only while every task in it is parked; setting it above one asserts the guest supports concurrent tasks (ADR 0148). `v0.16.0`'s witness is C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)): a Go `net/http` service built by the Phase 4 fork serves HTTP under `burroughs serve --dir`, reads its configuration from the preopened directory on every request, and makes outgoing requests, and its client's output matches stock Go's byte for byte. `v0.17.0`'s witness is C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)): a fork-built Go `net/http` service under `burroughs serve --max-instance-tasks 8` holds eight requests in one instance, streams a response, sends and reads trailers, and sees a departed client end its request context, and its client's output matches stock Go's byte for byte except on five lines, which match wasmtime 49.0.3's. |
 | WASI 0.3 across more than one thread | **Since `v0.15.0`, behind `gate:cm-shared-memory`, off by default** (`BURROUGHS_CM_SHARED_MEMORY=1`). With it on, a component's canonical memory may be shared (ADR 0129), its agents execute guest code at once, each a thread of its spawner's task (ADR 0130), and it starts them itself through the spawn door `burroughs:threads/spawn@0.1.0` (ADR 0131). **Burroughs-only:** the Canonical ABI requires an unshared canonical memory, so no other engine accepts such a component; with the gate off it is refused by name (exit 5). `v0.15.0`'s witness is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)). It does not run on Windows ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)). |
 | WASI 0.2 host for components | Partial: `wasi:cli` and `wasi:io` streams, part of each. Filesystem, clocks, random, sockets and http are absent: a WASI 0.2 component's `get-directories` answers an empty list, whatever it is granted. |
 | Platforms | 64-bit Linux and macOS are built and tested. Windows runs the tests in CI as a measurement, not a gate, and is unsupported. |
@@ -48,7 +48,8 @@ test it:
   `GOOS=wasip3` against WASI 0.3 (ADR 0114), and since `v0.15.0` its `wasip3` port also starts real threads inside a
   component, through Burroughs' component spawn door. For `v0.16.0` its `wasip3` port gained `os` file operations
   over `wasi:filesystem`, an `http.RoundTripper` over `wasi:http`'s `send`, UDP, and the first slice of a reactor
-  that exports `handle`. The fork is not published;
+  that exports `handle`. For `v0.17.0` that reactor gained streamed bodies, trailers both ways, the transmission
+  future and cancel (its row F14), and N tasks on one instance (F15). The fork is not published;
 - **the Go-runtime torture suite** ([#406](https://github.com/scttfrdmn/burroughs/issues/406)): Go programs built with
   the fork, each of whose observable results must match the same program built with stock Go.
 
@@ -67,7 +68,14 @@ single-M `wasip3` builds), whose multi-M build runs on four agents at once under
 its configuration from the preopened directory on every request, and proxies requests to a peer through
 `http.DefaultTransport`. Its client's stdout matches stock Go's reading byte for byte, and at the fork step it read
 the same under wasmtime 49.0.3 `serve`. The wasm was built before the reading was taken, so C4 does not claim C2's
-and C3's reading-first order. This site has no page on C2, C3 or C4 yet.
+and C3's reading-first order. `v0.17.0`'s witness is C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)),
+whose tests are in
+[`cmd/burroughs/c5hold_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.17.0/cmd/burroughs/c5hold_test.go):
+`p3hold`, F15's service, served by `burroughs serve --scratch STATE:/state` at the default ceiling and with
+`--max-instance-tasks 8`, ten runs an arm, with its client outside the instance. At 8 it holds eight requests in one
+instance, by the guest's own count. Its client's stdout is stock go1.26.9's reading byte for byte, except on five
+lines, which are wasmtime 49.0.3's, and at the default ceiling one more, which reads one task per instance. This site
+has no page on C2, C3, C4 or C5 yet.
 
 ## How these docs are organised
 
@@ -88,7 +96,7 @@ and C3's reading-first order. This site has no page on C2, C3 or C4 yet.
 ## The examples
 
 Every example program lives in this site's repository under `examples/`. Each is its own Go module whose `go.mod`
-requires `github.com/scttfrdmn/burroughs v0.16.0` from the Go module proxy, with no local `replace`. Before the site
+requires `github.com/scttfrdmn/burroughs v0.17.0` from the Go module proxy, with no local `replace`. Before the site
 publishes, its CI (`scripts/run-examples.sh`) resolves the latest Burroughs release tag, points each example at it,
 runs it, and compares what it prints with the committed expected output; any difference fails the build. The
 component fixtures that tutorial 3 and the CLI transcripts use are fetched from the engine repository's

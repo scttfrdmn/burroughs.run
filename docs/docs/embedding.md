@@ -4,10 +4,10 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.16.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. Between `v0.15.0` and `v0.16.0`, two non-test files in the
-root package changed: `component.go` (`ComponentConfig.Preopens` and `AllowHTTP`, `Component.Handler`, and their
-documentation) and `wasi.go` (`Preopen`'s documentation only). Behaviour marked **observed** was checked by running
+*Written against `v0.17.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. Between `v0.16.0` and `v0.17.0`, one non-test file in the
+root package changed: `component.go` (`ComponentConfig.MaxInstanceTasks`, a load that decodes and validates a
+component once, and `Component.Handler`'s documentation). Behaviour marked **observed** was checked by running
 programs: most of it is in the example programs this site's CI runs against every release (see the tutorials), and the rest
 was checked with one-off programs during the site's fact pass at `v0.11.0`. Where a doc comment and the code
 disagree, what is described here is what the code does. The Go declarations on this page are excerpts of the API, labelled as
@@ -257,6 +257,8 @@ type ComponentConfig struct {
 	AllowHTTP       bool // wasi:http/client.send; false, the default, answers HTTP-request-denied at the call
 
 	Preopens []Preopen // the directories wasi:filesystem@0.3 grants; empty, the default, grants none
+
+	MaxInstanceTasks int // the most tasks one instance Handler serves on holds at once; 0, the default, is one
 }
 ```
 
@@ -291,7 +293,16 @@ value carried through a transmission future has its strings made none
 ([#1395](https://github.com/scttfrdmn/burroughs/issues/1395)).
 
 `Run` and `LoadComponent` pass all four grants through the same way. They are what `burroughs run --dir` and
-`--scratch`, `--inherit-network`, `--allow-ip-name-lookup` and `--allow-http` set.
+`--scratch`, `--inherit-network`, `--allow-ip-name-lookup` and `--allow-http` set. `MaxInstanceTasks` is not a grant:
+it is the ceiling of [Serving HTTP](#serving-http-componenthandler), and what `burroughs serve --max-instance-tasks`
+sets.
+
+**A component is decoded and validated once** (since `v0.17.0`, ADR 0141). `LoadComponent` and
+`ComponentConfig.LoadComponent` load it from a copy of the bytes that the `Component` owns, and make its own instance
+and every instance `Handler()` serves a request on from that one loaded form, which nothing writes after the load.
+So a write to the slice you passed reaches no instance after the load, and the bare `LoadComponent`'s served
+instances decode under the feature set its load read, where each read the environment again. `ComponentConfig.Run`
+is unchanged.
 
 At load:
 
@@ -319,6 +330,9 @@ At load:
 - **since `v0.16.0`**, a component that imports `wasi:http@0.3` links whatever `AllowHTTP` says, where it was refused
   at link ([#1383](https://github.com/scttfrdmn/burroughs/issues/1383)); and a `Preopen` whose `Host` is not an
   existing directory fails the load, naming it.
+- **since `v0.17.0`**, a negative `MaxInstanceTasks` is refused by `LoadComponent` and by `Run` before either loads,
+  by an error that names the field and wraps no sentinel, since it is the configuration's error and not the
+  component's.
 
 `ComponentConfig.Run` calls the `wasi:cli/run` export and returns `(code, nil)` for a guest exit, or `(0, err)` for a
 load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
@@ -363,9 +377,10 @@ Since `v0.16.0` (ADR 0133, 0134 and 0138), `Preopens` grants a component directo
 - **Named departures from wasmtime 49.0.3:** a link or a rename across two grants is `cross-device`; a directory
   opened without `mutate-directory` refuses each mutation (`read-only`); a symlink's own times are `unsupported`,
   since `os.Root` has no `Lchtimes`.
-- **Limits:** `open-at` and `stat-at` answer `other` for an empty path, where the other methods answer `no-entry`
-  ([#1403](https://github.com/scttfrdmn/burroughs/issues/1403)), and an append is not atomic against another
-  process's (ADR 0138).
+- **An empty path is `no-entry`** for every method that takes a path, as on wasmtime 49.0.3. `open-at` and
+  `stat-at` answered `other` for one until `v0.17.0` ([#1403](https://github.com/scttfrdmn/burroughs/issues/1403),
+  fixed).
+- **Limit:** an append is not atomic against another process's (ADR 0138).
 - **WASI 0.3 only.** A `wasi:filesystem@0.2` component is granted nothing: its `get-directories` still answers an
   empty list.
 
@@ -412,7 +427,8 @@ func (c *Component) Handler() http.Handler // since v0.16.0; see Serving HTTP, b
   (ADR 0101). For parallel guest execution, use separate `Component`s, or, behind the default-off
   `gate:cm-shared-memory`, a component that spawns its own agents
   ([above](#wasi-03-across-more-than-one-thread-gated-off-by-default)). Requests through `Handler()` run in
-  parallel, because each runs on an instance of its own ([below](#serving-http-componenthandler)).
+  parallel, because by default each runs on an instance of its own, and the tasks of one served instance never run
+  in parallel, whatever its ceiling ([below](#serving-http-componenthandler)).
 - **An async export whose result carries an `own` is refused by `Call`** (since `v0.16.0`,
   [#1384](https://github.com/scttfrdmn/burroughs/issues/1384)), by name and before the guest runs, since `Call` has no
   table to take the handle into. It used to run the guest and trap its `task.return`, locking the store.
@@ -452,11 +468,31 @@ Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttf
   fixed 500 page, `wasmtime serve`'s with `burroughs` in it. A trap after the answer ends the body with what was
   written and no trailers, as on wasmtime. Trailers the guest resolves as an error cut the connection. A client that
   goes away cancels nothing: a handler still running runs on, and one writing its body is told its reader has gone.
-- **Each request runs on an instance of its own**, made from the component's bytes and its `ComponentConfig`, never
-  on the instance `Call` reaches. An instance is reused only once its earlier request's task has exited cleanly, so
-  requests run in parallel, and a request may see state an earlier one on the same instance left. Up to 16 idle
-  instances are kept, with no knob. Every instance writes to the configured `Stdout` and `Stderr`, one write at a
-  time, and reads an empty stdin.
+- **Since `v0.17.0`, a departure cuts the body, and a whole read does not.** A response whose client goes before its
+  body's end is cut however late the departure's abort lands, at every ceiling
+  ([grave #1457](https://github.com/scttfrdmn/burroughs/issues/1457)). A fixed-length response its client reads whole
+  resolves its transmission future `ok` and its instance is reused, as on wasmtime 49.0.3, where it resolved
+  `err(connection-terminated)` and closed its instance ([#1434](https://github.com/scttfrdmn/burroughs/issues/1434)).
+  A request body with a declared length that the guest leaves unread, on a connection that closes after the reply,
+  is drained to `net/http`'s own bound, 256 KiB + 1, so the close is not a reset
+  ([#1445](https://github.com/scttfrdmn/burroughs/issues/1445), ADR 0149).
+- **At the default, each request runs on an instance of its own**, walked from the component's one loaded form with
+  its `ComponentConfig` (ADR 0141), never on the instance `Call` reaches. An instance is reused only once its earlier
+  request's task has exited cleanly, so requests run in parallel, and a request may see state an earlier one on the
+  same instance left. Up to 16 idle instances are kept, with no knob. Every instance writes to the configured
+  `Stdout` and `Stderr`, one write at a time, and reads an empty stdin.
+- **With `MaxInstanceTasks` above one** (since `v0.17.0`, ADR 0148, on Scott's ruling on
+  [#1429](https://github.com/scttfrdmn/burroughs/issues/1429)), an instance takes up to that many requests at once,
+  each counted from its admission until its task exits. A request joins an instance already serving only when every
+  task in it is parked, waiting on an event rather than running or about to run, and otherwise takes an idle
+  instance or a new one. Tasks of one instance never run in parallel, so requests that compute are still spread
+  across instances, while requests that wait, such as long polls, share one. A task that fails, by a trap, a
+  cancellation or a client gone mid-body, retires its instance: it takes no new request, and is closed once the
+  requests already in it have ended. A trap fails every task sharing the instance. A parked task in an instance that
+  can take another request does not reach its park's bound before `Close`. **Setting it above one asserts that the
+  guest supports concurrent tasks in one instance**, which the engine cannot check: a Rust guest on wit-bindgen
+  0.61.1's no-std `wasm32-wasip3` runtime panics on a second task on any engine, the Phase 4 fork's Go reactor before
+  F15 traps one by name, and an unknown guest's failure may be silent, answering one request with another's body.
 - **`wasi:cli/run` is never called.** A component that exports no handler is not refused by `Handler`, which has no
   error to return: every request is answered with the 500 page. Ask `Exports()` first, as `burroughs serve` does.
 - **`Close` closes the handler**: requests still being served have their tasks cancelled and their instances closed,
@@ -464,12 +500,19 @@ Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttf
   `Handler()` returns the same handler each time.
 - **Not built:** a response whose body is a stream the host produces, such as a `send` response's body handed straight
   back, needs a host-to-host copy, and is answered with the page
-  ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)).
+  ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)). Serving's other limits, among them a body shorter
+  than its declared `Content-Length` ([#1438](https://github.com/scttfrdmn/burroughs/issues/1438)) and ADR 0149's
+  drain, are on [Known limits](limits-and-status.md).
 - **Witnesses and named divergences.** `p3serve`, a Rust `wasm32-wasip3` guest, matches wasmtime 49.0.3 `serve`'s
-  reading on all 24 of its rows, and C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)) serves a
-  fork-built Go `net/http` service through it. The named divergences from wasmtime are reuse counted to the task's
-  exit, not its return; the page's name; no log line for an `error-code`; header names in Go's canonical spelling and
-  sorted order; and an empty environment (wasmtime sets `INSTANCE_ID`) and an empty stdin.
+  reading on all 28 of its rows, four of them new in `v0.17.0`, which read the transmission future from the guest.
+  C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)) serves a fork-built Go `net/http` service through
+  it, and C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)) another, which at a ceiling of 8 holds
+  eight requests in one instance, streams, sends and reads trailers, and sees a departed client end its request
+  context. The named divergences from wasmtime are reuse counted to the task's exit, not its return; the page's name;
+  no log line for an `error-code`; header names in Go's canonical spelling and sorted order; an empty environment
+  (wasmtime sets `INSTANCE_ID`) and an empty stdin; and, read on wasmtime in `v0.17.0`, a transmission future that
+  resolves `connection-terminated` for a body its client cuts, and the trailers' own code for trailers resolved as an
+  error, where wasmtime 49.0.3 resolves `ok` for both (ADR 0137's postscript).
 
 ### `ComponentValue` and `ComponentType`
 

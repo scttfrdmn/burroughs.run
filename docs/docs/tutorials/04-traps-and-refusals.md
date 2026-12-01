@@ -54,7 +54,7 @@ Notes on each line:
   restating the spec's rules.
 - **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The public
   API cannot turn GC or exception handling on.** Both are off by default and no `Feature` reaches them, so through
-  the public API this result is still final in `v0.16.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
+  the public API this result is still final in `v0.17.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
   tail-call module here. Both proposals are on by default now, so those modules are admitted, and the two that
   stay off took their place.)
 - **Unlinkable**: the core `Instantiate` path has no way to supply imports, so the module is refused when it loads,
