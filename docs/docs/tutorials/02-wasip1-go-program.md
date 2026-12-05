@@ -70,7 +70,8 @@ Run it with `go run .` in `examples/wasip1/host/`. It prints:
 ## What to take from it
 
 - **`proc_exit(n)` is `(n, nil)`**. An error from `Run` means the module failed to load, link or run (a trap), and
-  then the code is 0.
+  then the code is 0. Since `v0.18.0` that error matches the sentinels `Config.Instantiate`'s does (`ErrInvalid`, a
+  `*Trap` and the rest), and `burroughs run` exits a trap with 4 and a refused command with 3.
 - **Capabilities are explicit.** No `Preopens` means no filesystem. A grant is read-only unless `Writable` is set.
   A write through a read-only grant fails in the guest with `ENOTCAPABLE` ("Capabilities insufficient"). Paths cannot
   escape a grant's resolved root.
@@ -87,7 +88,10 @@ Run it with `go run .` in `examples/wasip1/host/`. It prints:
 
     The guests from the project's Go fork (the "Phase 4 fork") do carry atomics. Since `v0.12.0` their
   `"burroughs" "spawn"` import is served by `WASIP1Config.Run` and `burroughs run`, so a fork-built program starts
-  real threads through this same path. The fork is not published. At `v0.12.0` a guest that called
+  real threads through this same path. Since `v0.18.0` the first trap of one of those threads ends `Run`, which
+  returns it as `ErrThreadFault` wrapping the `*Trap`, and `WASIP1Config.Start` returns a handle that joins, stops and
+  closes them (see the [embedding guide](../embedding.md#start-and-wasip1process)). The fork is not published. At
+  `v0.12.0` a guest that called
   `runtime.LockOSThread` and then needed another M crashed the fork's runtime; the fork's fix has since merged
   ([#1157](https://github.com/scttfrdmn/burroughs/issues/1157)). See [Known limits](../limits-and-status.md).
 

@@ -45,7 +45,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.17.0` (the release quoted below, when this page was last re-read):
+As of `v0.18.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -54,8 +54,14 @@ As of `v0.17.0` (the release quoted below, when this page was last re-read):
   arguments, an environment, the standard streams, and read-only or writable directory grants.
 - **A WASI preview-1 guest can start its own threads.** A module that imports `"burroughs" "spawn"` and exports
   `mstart` starts agents on OS threads over its shared memory, through those same two paths. That is the door the
-  Phase 4 Go fork uses, so a fork-built Go program runs with real threads. Core `Instantiate` supplies no imports,
-  so it still starts no second thread, and host-started threads are not built.
+  Phase 4 Go fork uses, so a fork-built Go program runs with real threads. Since `v0.18.0`, a host that starts the
+  program with `WASIP1Config.Start` can join, fault-check, stop, resume and close those threads through the handle it
+  returns, and `WASIP1Config.Run` and `burroughs run` end on the first trap of one (exit code 4). `v0.18.0`'s witness
+  is C6 ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)): threads012, a fork-built Go program with real
+  threads, is stopped and resumed through the handle while `_start` is inside its first write, the threads it started
+  are named, and it completes with stock Go's output. Core `Instantiate` supplies no imports, so it still starts no
+  second thread; a core `Instance` can be closed, stopped and resumed. Host-started threads and embedder host
+  functions are not built.
 - **Components** load, and their typed exports can be called from Go with `u32`, `string`, `list` and `record`
   values. The async component ABI, cancellation through `context`, and `wasi:cli/run` worlds work. Since
   `v0.13.0`, a component whose core module the spec rejects is refused at load, not run.
@@ -78,7 +84,7 @@ As of `v0.17.0` (the release quoted below, when this page was last re-read):
   `net/http` service built by the fork, under `burroughs serve --max-instance-tasks 8`, holds eight requests in one
   instance, streams a response its client reads in pieces, sends and reads trailers, and sees a departed client end
   its request context. Its client's output matches stock Go's byte for byte, except on five lines where it matches
-  wasmtime 49.0.3's. What serving costs against `v0.16.0` is measured in the release block below. By default a
+  wasmtime 49.0.3's. What serving cost against `v0.16.0` is measured in `v0.17.0`'s release notes. By default a
   component executes guest code on one agent at a time, and a served instance holds one request at a time.
 - **WASI 0.3 across more than one thread** (since `v0.15.0`) is behind `gate:cm-shared-memory`, **off by default**
   (`BURROUGHS_CM_SHARED_MEMORY=1` turns it on). With it on, a component's canonical memory may be shared, and the
@@ -86,12 +92,13 @@ As of `v0.17.0` (the release quoted below, when this page was last re-read):
   once. `v0.15.0`'s witness is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a Go program at
   GOMAXPROCS 4, built by the Phase 4 fork, runs on four agents at once under `burroughs run`, and its output and its
   `net/http` server's answers match stock Go's byte for byte. Such a component is **Burroughs-only**: the Canonical
-  ABI requires an unshared canonical memory, so no other engine accepts it. It does not run on Windows
-  ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)).
+  ABI requires an unshared canonical memory, so no other engine accepts it.
 - **Not yet:** stack switching, and two proposals that stay gated off (GC and exception handling). A WASI 0.2
   component is still granted no directory, and gets no clocks, random, sockets or http. Linux and macOS (64-bit) are
   built and tested; Windows runs the tests in a separate CI workflow as a measurement, not a gate, and is
-  unsupported.
+  unsupported. Since `v0.18.0` a linear memory reserves address space on Windows too.
+- **The phase.** `v0.18.0` discharged the threads phase's (v1's) closing conditions, and Scott moved the phase line
+  to v2, stack switching, on 2026-12-04, after the release. None of v2 is built yet: its plan comes first.
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 

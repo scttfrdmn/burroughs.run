@@ -4,10 +4,13 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.17.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. Between `v0.16.0` and `v0.17.0`, one non-test file in the
-root package changed: `component.go` (`ComponentConfig.MaxInstanceTasks`, a load that decodes and validates a
-component once, and `Component.Handler`'s documentation). Behaviour marked **observed** was checked by running
+*Written against `v0.18.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. Between `v0.17.0` and `v0.18.0`, four non-test files in the
+root package changed: `burroughs.go` (`Instance`'s `Close`, `Fault`, `Stop` and `Resume`, and six sentinels),
+`wasip1process.go`, which is new (`WASIP1Config.Start`, `WASIP1Process` and `ThreadID`), `wasi.go` (`Run`'s error
+classes, and its end on a thread's trap), and `component.go` (`Close` ending a call parked in a host wait). The
+`v0.18.0` behaviour on this page is from those doc comments and the release notes, and was not observed by running
+programs. Behaviour marked **observed** was checked by running
 programs: most of it is in the example programs this site's CI runs against every release (see the tutorials), and the rest
 was checked with one-off programs during the site's fact pass at `v0.11.0`. Where a doc comment and the code
 disagree, what is described here is what the code does. The Go declarations on this page are excerpts of the API, labelled as
@@ -17,12 +20,13 @@ fragments; the runnable programs are in the tutorials.*
 import "github.com/scttfrdmn/burroughs"
 ```
 
-The package has four entry points, one per kind of artifact:
+The package has five entry points, one per kind of artifact and use:
 
 | You have | Call | You get |
 | --- | --- | --- |
 | a core module whose exports you want to call | `burroughs.Instantiate` / `Config.Instantiate` | `*Instance` |
 | a WASI preview 1 command (`_start`) | `WASIP1Config.Run` | the guest's exit code |
+| a WASI preview 1 command whose threads you want to reach | `WASIP1Config.Start` (since `v0.18.0`) | `*WASIP1Process` |
 | a component whose typed exports you want to call | `burroughs.LoadComponent` / `ComponentConfig.LoadComponent` | `*Component` |
 | a component exporting `wasi:cli/run` | `ComponentConfig.Run` | the guest's exit code |
 
@@ -98,7 +102,9 @@ func (in *Instance) Deferred() error
 - **A call whose guest waits for ever blocks.** An infinite `memory.atomic.wait32` or `wait64` with no other agent
   to notify it never returns, as in wasmtime 49.0.3. Before `v0.14.0` it could end your whole process at once with
   Go's *"all goroutines are asleep - deadlock!"* ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR
-  0128). `Call` takes no `context`, so nothing in the API can end such a call.
+  0128). `Call` takes no `context`. Until `v0.18.0` nothing in the API could end such a call. Since then
+  `Instance.Close`, called from another goroutine, ends it, and the call returns `ErrTerminated` (observed, at the
+  site's fact pass for `v0.18.0`; [below](#the-instances-lifecycle-close-fault-stop-resume)).
 - **A core instance stays callable after a trap** (observed), as the core spec requires. Components behave
   differently: see [`ErrInstanceLocked`](#errors).
 - **`Global`** reads an exported global's current value. Asking for a name that is a function, or not exported, is
@@ -111,11 +117,37 @@ func (in *Instance) Deferred() error
   *defined* memory or table that failed to allocate. A nil error from `Instantiate` says the module did not die
   coming to life. A nil `Deferred` says it came to life completely.
 
-**Concurrency is not documented** for `Instance`. Nothing in the package says it is safe to call one `Instance` from
-several goroutines. Until it does, serialize calls yourself or use one instance per goroutine.
+**Whether two `Call`s may run at once on one `Instance` is not decided**, and the package promises nothing either
+way (ADR 0150 leaves it open). Serialize calls yourself or use one instance per goroutine. `Close`, `Fault`, `Stop`
+and `Resume`, below, are documented as safe from any goroutine, concurrently with a `Call`.
 
 The `Call` signature takes **no `context.Context`**. That is deliberate (ADR 0085 amendment 1): it is released
-surface and is not changing. A running core call cannot be cancelled from the API.
+surface and is not changing. A running core call cannot be cancelled from the API. Since `v0.18.0` it can be ended,
+by closing its instance.
+
+### The instance's lifecycle: `Close`, `Fault`, `Stop`, `Resume`
+
+Since `v0.18.0` (ADR 0150, on Scott's ruling on [#657](https://github.com/scttfrdmn/burroughs/issues/657)):
+
+``` { .go .fragment }
+func (in *Instance) Close() error
+func (in *Instance) Fault() error
+func (in *Instance) Stop(deadline time.Duration) error
+func (in *Instance) Resume()
+```
+
+- **`Close`** is terminal. A `Call` in flight is ended at its next safepoint and returns `ErrTerminated`. `Close`
+  then waits for the instance to fall quiet, under a bound that is the engine's rather than a parameter, and returns
+  `ErrCloseIncomplete`, naming what was still running, if it does not. A second `Close` returns `nil`. After `Close`,
+  `Call`, `Global` and `Stop` return `ErrClosed`, and `Resume` does nothing. An `Instance` that is never closed loses
+  nothing: `Close` is how a call in flight is ended, not a release a core instance needs.
+- **`Stop`** brings every call in flight to a safepoint within `deadline` and holds it there (contract §3 SP-1). It
+  returns `nil` once no call is executing guest code, and `ErrStopDeadline` if the deadline passed first. **On either
+  outcome the instance is stopped and `Resume` is owed.** A `Call` made while stopped waits at its first safepoint. A
+  second `Stop` before a `Resume` returns `ErrStopInProgress`.
+- **`Resume`** releases what `Stop` holds. With no stop in effect, and after `Close`, it does nothing.
+- **`Fault`** is always `nil` on a core `Instance`, which has no thread its guest started: `Instantiate` links no
+  import, so a module importing the spawn door is `ErrUnlinkable`.
 
 ### `Value`, `Type`, `Kind`
 
@@ -176,6 +208,7 @@ type Preopen struct {
 }
 
 func (c WASIP1Config) Run(wasm []byte) (exitCode int, err error)
+func (c WASIP1Config) Start(wasm []byte) (*WASIP1Process, error) // since v0.18.0; see below
 func (c WASIP1Config) IsCommand(wasm []byte) (bool, error)
 ```
 
@@ -186,7 +219,16 @@ Since `v0.16.0` a component takes the same `Preopen` values, through `ComponentC
 
 - When the guest calls **`proc_exit(n)`**, `Run` returns `(n, nil)`. A non-zero exit is not an error.
 - **A load, validate or link failure, or a trap,** returns `(0, err)`. So a trap never looks like exit 0, and an
-  exit never looks like a failure.
+  exit never looks like a failure. **Since `v0.18.0` the error is classified as `Config.Instantiate`'s is**, in the
+  same order (`ErrGated`, `ErrUnsupported`, `ErrMalformed`, `ErrDeclined`, `ErrInvalid`, `ErrUnlinkable`, `*Trap`),
+  where before it matched none of them (grave [#1475](https://github.com/scttfrdmn/burroughs/issues/1475)). A decline
+  is fatal here, as under `Strict`, and a host function's failure that the guest sees as a trap, such as a spawn over
+  an unshared memory, is a `*Trap` too.
+- **Since `v0.18.0` the first trap of a thread the guest started ends the run** (ADR 0156, on Scott's ruling on
+  [#1474](https://github.com/scttfrdmn/burroughs/issues/1474)): `_start` and every other thread are ended, and `Run`
+  returns `(0, err)`, where `err` is `ErrThreadFault` wrapping the thread's `*Trap`. `errors.As` still reaches the
+  `*Trap`. Before, `Run` reported success if `_start` returned, and hung if `_start` waited for the thread. A thread
+  that returns ends only itself. `Start`'s handle does not do this (below).
 - **A module with no `_start`** returns `(0, err)`. Observed: `wasi: _start: interp: no exported function
   "_start"`. That error matches no sentinel. Use `IsCommand` first if you are routing.
 
@@ -207,12 +249,72 @@ The capability model (decision 0083):
 `(i32) -> ()` or `(i32) -> (i32)`, and exports `mstart` of type `(i32) -> ()`, `Run` serves the import: each call
 starts a new agent running `mstart(arg)` on its own OS thread, over the module's shared memory, and the
 result-bearing form returns the new agent's thread id. A module that imports the door without a matching `mstart` is
-refused at link. Contract §2 T-1 names the door, and it is what the Phase 4 Go fork's runtime calls. At `v0.12.0`
+refused at link, and since `v0.18.0` so is one whose `mstart` is a re-exported import, by name, where before it
+linked and failed at its first spawn ([#1482](https://github.com/scttfrdmn/burroughs/issues/1482)). Since `v0.18.0`
+a spawn while the guest is stopped, through `Start`'s handle below, waits for `Resume`, where it trapped (ADR 0151). Contract §2 T-1 names the door, and it is what the Phase 4 Go fork's runtime calls. At `v0.12.0`
 a Go guest on that fork that called `runtime.LockOSThread` and then needed another M crashed the fork's runtime
 ([#1157](https://github.com/scttfrdmn/burroughs/issues/1157)). The fork's fix has since merged, and the torture
 suite's `c4lock` is its witness. The fork is not published.
 
 Note the stream defaults: **nil streams are the process's own** here, which is the opposite of `ComponentConfig`.
+
+**`Close` ends a thread parked in a host call that waits outside the engine** (since `v0.18.0`, ADRs 0157 and
+0158): a read of a `Stdin` that never delivers, a write to a `Stdout` or `Stderr` that never accepts, and an open or
+read of a FIFO in a `Preopen`. Before, `Close` waited out its bound and returned `ErrCloseIncomplete`. The reader's
+`Read`, the writer's `Write` or the FIFO's open is left running until it returns, and what it returns reaches no
+one. A write or read that can block now runs on a goroutine of its own, so a write to a pipe costs more; a writer in
+memory, `io.Discard` or a regular file is still used on the agent's goroutine. **One case is named rather than
+ended:** a path that `Stat`s as a regular file or directory and is swapped for a FIFO before its open. `Close` then
+waits out its bound and returns `ErrCloseIncomplete`.
+
+### `Start` and `WASIP1Process`
+
+Since `v0.18.0` (ADR 0152, on Scott's ruling on [#657](https://github.com/scttfrdmn/burroughs/issues/657)), `Start`
+runs the guest as `Run` does and returns a handle to it, through which a host reaches `_start` and every thread the
+guest starts through the spawn door:
+
+``` { .go .fragment }
+type ThreadID uint64
+
+func (p *WASIP1Process) Wait() (exitCode int, err error)
+func (p *WASIP1Process) Threads() []ThreadID
+func (p *WASIP1Process) Join(ctx context.Context, tid ThreadID) error
+func (p *WASIP1Process) Fault() error
+func (p *WASIP1Process) Stop(deadline time.Duration) error
+func (p *WASIP1Process) Resume()
+func (p *WASIP1Process) Close() error
+```
+
+- **`Start`** decodes, validates and instantiates as `Run` does, and returns once `_start` is running on a goroutine
+  of its own. A refusal, a trap at instantiation or a preopen that cannot be opened is `Start`'s error, classified as
+  `Run`'s is, and nothing is left running. **The process must be closed**: it holds the directories its `Preopen`s
+  granted.
+- **`Wait`** blocks until `_start` returns and reports it as `Run` does. It does not close: the threads the guest
+  started run on until they end or `Close` ends them.
+- **`Threads`** names, in the order the guest started them, the threads a `Join` can still answer for: every one
+  running, and every one that ended with a status no `Join` has taken. A `ThreadID` is the tid the spawn door's
+  `(i32) -> (i32)` form returns to the guest, and is never reused within a run.
+- **`Join`** waits for a thread to end, or for `ctx` to be done, and answers how it ended: `nil` if its entry
+  returned, `ErrThreadFault` wrapping a `*Trap` if a trap ended it, `ErrTerminated` if `Close` ended it, and
+  `ErrUnknownThread` if there is no status for that tid here. The status is taken by the `Join` that answers it.
+- **`Fault`** reports the first trap that ended a thread the guest started, as `ErrThreadFault` wrapping a `*Trap`, or
+  `nil`. It is never consumed.
+- **A thread's trap does not end the run here.** It is recorded and read through `Fault` and `Join`, as ADR 0071
+  decided. That is where the handle and `Run` differ.
+- **`Stop`** and **`Resume`** are `Instance`'s, over `_start` and every thread the guest started. A thread blocked in a
+  host call or a wait counts as stopped without being woken.
+- **`Close`** ends `_start` and every thread, at its next safepoint or out of its wait, waits for them under the
+  engine's bound, and closes the run's directories. It returns `ErrCloseIncomplete` if the bound passed first. It ends
+  a thread parked in a host call as `Run`'s teardown does (above). After it, `Wait` answers `ErrTerminated` if `Close`
+  ended `_start`, or `ErrClosed` if `Close` came first, `Threads` is empty, and a second `Close` returns `nil`.
+- **Every method is safe from any goroutine**, concurrently with every other.
+- **`Run` is `Start`, `Wait` and `Close` in that order**, except that a thread's trap ends `Run`.
+- **Its witness** is C6 ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)): threads012, a fork-built Go
+  program with real threads, is stopped and resumed through the handle while `_start` is inside its first write, the
+  threads it started are named, and it completes with stock Go's output. The fork is not published.
+
+**There is no host-started spawn and no embedder host function** in the public API: Scott's ruling on #657 declined
+both, so an embedder can join and end the threads a guest starts but cannot start one.
 
 ### `Feature`
 
@@ -405,9 +507,10 @@ component loads. No `ComponentConfig` field or `Feature` reaches it, and the gat
 - **Its witness** is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)): a Go program at GOMAXPROCS 4,
   built by the Phase 4 fork (which is not published), runs on four agents at once and matches stock Go's reading byte
   for byte.
-- **Its limits** are on [Known limits](limits-and-status.md#behind-gatecm-shared-memory-off-by-default), among them
-  that a multi-threaded Go component does not run on Windows
-  ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)).
+- **Its limits** are on [Known limits](limits-and-status.md#behind-gatecm-shared-memory-off-by-default). Its Windows
+  limit is gone since `v0.18.0`: a linear memory reserves address space there, so the 128-page cap on a shared
+  memory no longer binds on the default build (ADR 0153,
+  [#1165](https://github.com/scttfrdmn/burroughs/issues/1165)).
 
 ### `Component`
 
@@ -447,8 +550,14 @@ func (c *Component) Handler() http.Handler // since v0.16.0; see Serving HTTP, b
 - **`Close`** cancels in-flight calls, waits a bounded time, then releases the component's engine threads and host
   state. It returns `ErrCloseIncomplete` if the bound was reached. It is idempotent: a second `Close` returns `nil`
   (observed). After `Close`, `Call` returns `ErrComponentClosed` (observed: `the component is closed: "ok" was not
-  called`). Since `v0.16.0` it also closes the component's `Handler`, within the same bound. Close every component
-  you load.
+  called`). Since `v0.16.0` it also closes the component's `Handler`, within the same bound. **Since `v0.18.0` it
+  ends a call parked in a host wait** (contract §5 H-3; ADR 0159, grave
+  [#1502](https://github.com/scttfrdmn/burroughs/issues/1502)): a stdio write that never accepts, a WASI 0.2 stdin
+  read that never delivers, an `open-at` of a FIFO, and a sync `subtask.cancel` whose callee never resolves. The host
+  object's own `Write`, `Read` or open is left running until it returns. A call ended at such a wait reports
+  `ErrTerminated` or a host trap, by a race ([#1508](https://github.com/scttfrdmn/burroughs/issues/1508)). The swap
+  of a path for a FIFO between its `Stat` and its `open-at` is named rather than ended, as on preview 1. Close every
+  component you load.
 
 ### Serving HTTP: `Component.Handler()`
 
@@ -566,7 +675,13 @@ Every sentinel is matched with `errors.Is`. The wrapped message carries the deta
 | `ErrCancelled` | a `Component.Call` whose context was cancelled, after the task ended | component call |
 | `ErrComponentClosed` | a `Component.Call` after `Close` | component call |
 | `ErrInstanceLocked` | a `Component.Call` after an earlier trap. Wraps that `*Trap`. | component call |
-| `ErrCloseIncomplete` | `Close` hit its bound with calls, or requests its `Handler` serves, still cancelling | `Close` |
+| `ErrCloseIncomplete` | `Close` hit its bound with calls, or requests its `Handler` serves, still cancelling; since `v0.18.0` also an `Instance.Close` or `WASIP1Process.Close` that reached its bound | `Close` |
+| `ErrThreadFault` | since `v0.18.0`: a trap ended a thread the guest started. Wraps that `*Trap`. | `WASIP1Config.Run`, `WASIP1Process.Fault` and `Join` |
+| `ErrTerminated` | since `v0.18.0`: a call, `_start` or a thread that `Close` ended while it ran | `Instance.Call`, `WASIP1Process.Wait` and `Join` |
+| `ErrClosed` | since `v0.18.0`: a request after `Instance.Close` or `WASIP1Process.Close`, which never started | `Instance` and `WASIP1Process` methods |
+| `ErrStopDeadline` | since `v0.18.0`: `Stop`'s deadline passed first; the instance is stopped all the same | `Stop` |
+| `ErrStopInProgress` | since `v0.18.0`: a `Stop` while an earlier one has not been resumed | `Stop` |
+| `ErrUnknownThread` | since `v0.18.0`: no status for that thread here | `WASIP1Process.Join` |
 | `*Trap` (type) | the module ran correctly and the program trapped | call or run |
 
 A sketch of a complete switch is in [tutorial 4](tutorials/04-traps-and-refusals.md).

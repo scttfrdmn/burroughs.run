@@ -4,23 +4,29 @@ wip: true
 
 # Known limits and status
 
-*This list is as of `v0.17.0` (2026-12-01). It is drawn from that release's **Known limits** in
+*This list is as of `v0.18.0` (2026-12-04). It is drawn from that release's **Known limits** in
 `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
-marked. The issue states were read from GitHub's issues API on 2026-12-01. For anything later, check the newest
+marked. The issue states were read from GitHub's issues API on 2026-12-04. For anything later, check the newest
 release block in `CHANGELOG.md`.*
 
 ## Phase
 
-Burroughs is in **v1, the threads phase** (decision 0099). v0's closure conditions were all discharged at `v0.4.0`.
-v1 is not finished, and `1.0.0` is reserved: the project stays on `0.x`. Releases map minors to milestones, so a
-version number says which conformance milestone was reached.
+Burroughs is in **v2, the stack-switching phase**, since 2026-12-04, on Scott's word after `v0.18.0`
+([recorded on #1514](https://github.com/scttfrdmn/burroughs/issues/1514#issuecomment-7431147624)). None of v2 is built
+yet: contract §7's work has a plan to come first. v0's closure conditions were all discharged at `v0.4.0`.
+**`v0.18.0` discharged v1's closing conditions**: the issues they named are closed, milestone 3 (`v1 threads +
+safepoints`) is closed, and C6 is green on the Linux, macOS and Windows lanes. That release did not move the phase
+line; Scott's word did. `1.0.0` is reserved: closing v1 is a `0.x` release, and `v1.0.0` waits
+for Scott's separate word (ADR 0004, amended). Releases map minors to milestones, so a version number says which
+conformance milestone was reached.
 
 ## What works
 
 - **Core WebAssembly**, MVP and Wasm 2.0, plus SIMD, relaxed SIMD, and since `v0.12.0` extended constant
   expressions, tail calls, multi-memory and memory64, through `Instantiate` / `Instance.Call` and `burroughs run`. The
-  spec suite's core board reported 0 failures at `v0.17.0`, unchanged from `v0.16.0`, `v0.15.0`, `v0.14.0`,
-  `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)).
+  spec suite's core board reported 0 failures at `v0.18.0`, unchanged from `v0.17.0`, `v0.16.0`, `v0.15.0`,
+  `v0.14.0`, `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)). Since
+  `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150).
 - **WASI preview 1 commands**, such as Go programs built with `GOOS=wasip1`, through `WASIP1Config.Run` and
   `burroughs run`, with args, env, the standard streams, read-only preopens and writable scratch preopens.
 - **Guest-started threads on that path** (since `v0.12.0`, [#1122](https://github.com/scttfrdmn/burroughs/issues/1122)).
@@ -30,6 +36,14 @@ version number says which conformance milestone was reached.
   stock Go's, with several agents executing at once. Since `v0.17.0` it asserts that at a rendezvous the guest
   reaches and at the engine's exact high-water mark of executing agents, not a timed sample
   ([#1448](https://github.com/scttfrdmn/burroughs/issues/1448); see [the witness](threads-witness.md)).
+- **A host reaches those threads** (since `v0.18.0`, ADR 0152). `WASIP1Config.Start` returns a `*WASIP1Process`
+  whose `Wait`, `Threads`, `Join`, `Fault`, `Stop`, `Resume` and `Close` reach `_start` and every thread the guest
+  started. `WASIP1Config.Run` and `burroughs run` end on the first trap of such a thread, and return it as
+  `ErrThreadFault` wrapping the `*Trap`, exit 4 from the CLI (ADR 0156,
+  [#1474](https://github.com/scttfrdmn/burroughs/issues/1474)). `v0.18.0`'s witness is C6
+  ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)): threads012, a fork-built Go program with real
+  threads, is stopped and resumed through the handle while `_start` is inside its first write, the threads it started
+  are named, and it completes with stock Go's output.
 - **Components**: loading, typed calls with `u32` / `string` / `list` / `record` values, the async component ABI,
   cancellation through `context`, `Close`, `wasi:cli/run` worlds, and since `v0.16.0` `wasi:http/handler` worlds,
   served by `Component.Handler()` and `burroughs serve`. Since `v0.17.0` a component is decoded and validated once
@@ -69,11 +83,32 @@ version number says which conformance milestone was reached.
   Such a component is **Burroughs-only**: the Canonical ABI requires an unshared canonical memory, so no other engine
   or validator accepts it. Its limits are [listed separately](#behind-gatecm-shared-memory-off-by-default).
 
-## Limits on default-on paths (from v0.17.0's release notes)
+## Limits on default-on paths (from v0.18.0's release notes)
 
-Twenty-three issues, every one read open on 2026-12-01, and seven limits that have no issue of their own and are
-recorded by an ADR (0128, 0136, 0137, 0138, 0140 and 0149) or by the release notes alone.
+Twenty-eight issues, every one read open on 2026-12-04, and limits that have no issue of their own and are recorded by
+an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone.
 
+- **Shutdown** (new in `v0.18.0`):
+  - **One host wait `Close` cannot end is named** (contract §2 T-5.4, ADR 0158): a path that `Stat`s as a regular
+    file or directory and is swapped for a FIFO before its open. `Close` then waits out its bound and returns
+    `ErrCloseIncomplete`.
+  - **A host call `Close` ended still runs:** the writer's `Write`, the reader's `Read`, or the FIFO's open runs until
+    it returns, and what it returns reaches no one.
+  - **A component call that `Close` ends at a parked wait reports `ErrTerminated` or a host trap, by a race**
+    ([#1508](https://github.com/scttfrdmn/burroughs/issues/1508)). Whether a public caller ever sees the second as a
+    `*Trap` is unread.
+  - **ADR 0155's limits:** a stopper that touches memory through another agent's open host call, or a host function
+    that stops its own world and then touches memory through its own, waits for a `Resume`. No site does either.
+  - **ADR 0154's open question:** the two HTTP-timeout timers cancel a round trip whose own goroutine then stores its
+    result off any agent, during a stop.
+- **Cost:** a preview-1 write to a pipe from a spawned thread costs ×4.4, since `v0.18.0` runs a write that can block
+  on a goroutine of its own so that `Close` can end it ([#1503](https://github.com/scttfrdmn/burroughs/issues/1503)).
+  A served Go guest's p99 is its own GC cycle at interpreter speed, which splits across two requests about once in 55
+  per instance. The levers are [#1505](https://github.com/scttfrdmn/burroughs/issues/1505).
+- **Preview 1:** `fd_read` allocates a host buffer of the guest's iovec length before it checks how much it will read
+  ([#1498](https://github.com/scttfrdmn/burroughs/issues/1498)).
+- **A WASI 0.3 fork guest's poll test has parked in `waitable-set.wait` with nothing pending**, on CI's Windows and
+  Linux race lanes, and its cause is unread ([#1486](https://github.com/scttfrdmn/burroughs/issues/1486)).
 - **Serve:**
   - **Body accounting:** a response body the guest ends before its declared `Content-Length` reads as whole, and a
     declared length never reached, such as a HEAD response's, is unread on wasmtime
@@ -169,13 +204,11 @@ These are not on a default-on path: the ceiling's default is one, at which every
 ### Behind `gate:cm-shared-memory`, off by default
 
 These are not on a default-on path, and all are carried from `v0.16.0`. All but the last were `v0.15.0`'s, whose
-subject the gate was.
+subject the gate was. **Its Windows limit is gone in `v0.18.0`:** a linear memory reserves address space there, so
+the 128-page cap on a shared memory no longer binds on the default build (ADR 0153;
+[#1165](https://github.com/scttfrdmn/burroughs/issues/1165) and its repair
+[#674](https://github.com/scttfrdmn/burroughs/issues/674) are closed).
 
-- **Windows:** a multi-threaded Go component runs out of memory at the 128-page cap. On a port without an
-  address-space reservation, a shared memory cannot grow past 128 pages
-  ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165), open; its repair is
-  [#674](https://github.com/scttfrdmn/burroughs/issues/674), open). Both of C3's tests are mapped to those issues on
-  the Windows lane.
 - **A loop with no call holds off a stop-the-world** in a multi-threaded `wasip3` guest until it ends, as in a
   `wasip1` one. Go's wasm `blockGeneric`, hashing one large write, is such a loop, and C3 hashes in 4 KiB writes for
   that reason ([#1064](https://github.com/scttfrdmn/burroughs/issues/1064)).
@@ -195,11 +228,34 @@ subject the gate was.
 **Behind the GC gate, also off by default:** `array.new*`'s backing allocation is not polled, so a stop can take
 more than 1 ms on a GC array of roughly 64 Ki elements or more (ADR 0104,
 [#1138](https://github.com/scttfrdmn/burroughs/issues/1138), open). It matters only with GC, which is gated off by
-default and cannot be turned on publicly.
+default and cannot be turned on publicly. Since `v0.18.0` the release notes list it, as a named limit by Scott's
+ruling of 2026-12-03 that SP-1 reading (a) is complete.
 
 ### No longer limits
 
-**As of `v0.17.0`:**
+**As of `v0.18.0`:**
+
+- **Every limit on `v0.17.0`'s list is carried above**, each issue still open, except the Windows limit behind
+  `gate:cm-shared-memory` (#1165), which is gone.
+- **Fixed in `v0.18.0`, and never on a release's list:**
+  - `WASIP1Config.Run` reported success when `_start` returned and a thread the guest started had trapped, and hung
+    when `_start` waited for that thread; it ends on the thread's trap and returns it
+    ([#1474](https://github.com/scttfrdmn/burroughs/issues/1474), ADR 0156);
+  - `burroughs run` exited a preview-1 trap and a refused preview-1 command with 1; they exit 4 and 3, and `Run`'s
+    errors match the sentinels `Config.Instantiate`'s do (grave [#1475](https://github.com/scttfrdmn/burroughs/issues/1475));
+  - `Close` waited out its bound on a preview-1 thread parked reading a stdin that never delivers, writing a stdout or
+    stderr that never accepts, or opening or reading a FIFO, and on a component call parked in a stdio write, a WASI
+    0.2 stdin read, an `open-at` of a FIFO or a sync `subtask.cancel`; it ends them (graves
+    [#1492](https://github.com/scttfrdmn/burroughs/issues/1492), [#1499](https://github.com/scttfrdmn/burroughs/issues/1499)
+    and [#1502](https://github.com/scttfrdmn/burroughs/issues/1502); ADRs 0157–0159);
+  - a host function's guest-memory write could land during a held stop; it waits the stop out (grave
+    [#1488](https://github.com/scttfrdmn/burroughs/issues/1488), ADR 0155);
+  - a guest's spawn during a stop trapped; it waits the stop out
+    ([#1476](https://github.com/scttfrdmn/burroughs/issues/1476), ADR 0151);
+  - a preview-1 module whose `mstart` is a re-exported import linked and failed at its first spawn; it is refused at
+    link, by name ([#1482](https://github.com/scttfrdmn/burroughs/issues/1482)).
+
+**At `v0.17.0`:**
 
 - **Two of `v0.16.0`'s default-on limits are fixed** (D1, [#1424](https://github.com/scttfrdmn/burroughs/issues/1424)),
   each read on wasmtime 49.0.3 before the code, and each issue closed:
@@ -208,7 +264,7 @@ default and cannot be turned on publicly.
   - a TCP `connect` and a name lookup return STARTED from their async lower every time, as wasmtime's do, where a
     dial or a hosts-file answer that resolved first made the lower return RETURNED
     ([#1416](https://github.com/scttfrdmn/burroughs/issues/1416)).
-- **Every other limit on `v0.16.0`'s list is carried above**, each issue still open.
+- **Every other limit on `v0.16.0`'s list was carried into `v0.17.0`'s**, each issue then still open.
 - **Fixed in `v0.17.0`, and never on a release's list:**
   - a served fixed-length response its client read whole resolved its transmission future `err(connection-terminated)`
     and closed its instance; it resolves `ok` and its instance is reused, as on wasmtime 49.0.3
@@ -288,12 +344,15 @@ default and cannot be turned on publicly.
 ## Limits of the public surface
 
 - **Threads start only where a guest asks.** The `"burroughs" "spawn"` door is served on the WASI preview-1 paths
-  (`WASIP1Config.Run`, `burroughs run`). The rest is unchanged since `v0.11.0`:
+  (`WASIP1Config.Run`, `WASIP1Config.Start`, `burroughs run`). Since `v0.18.0` a host joins, fault-checks, stops,
+  resumes and closes the threads a preview-1 guest starts, through `Start`'s handle (ADR 0152). The rest:
   - core `Instantiate` supplies no imports, so a core module's shared memory has one agent, and
     `memory.atomic.wait` on it can only time out (observed: [tutorial 4](tutorials/04-traps-and-refusals.md)), or,
-    with no timeout, block for ever;
-  - the public API has no host-side spawn, join, stop or host-function registration (host-started threads are not
-    built);
+    with no timeout, block until `Instance.Close` ends the call (since `v0.18.0`; observed);
+  - the public API has no host-side spawn and no host-function registration: Scott's ruling on
+    [#657](https://github.com/scttfrdmn/burroughs/issues/657) declined both, and embedder host functions are
+    [#804](https://github.com/scttfrdmn/burroughs/issues/804). So contract §4 B-MM-4 and §5 H-1 and H-2 stay vacuous
+    for an embedder;
   - a component's `thread.spawn-ref` is refused by name, and `thread.spawn-indirect` is refused at decode;
   - since `v0.15.0`, a component starts agents through `burroughs:threads/spawn@0.1.0`, but only behind the
     default-off `gate:cm-shared-memory`, and no `ComponentConfig` field or `Feature` turns that gate on: only
@@ -304,7 +363,8 @@ default and cannot be turned on publicly.
 - **Two proposals cannot be enabled at all through the public API**: GC and exception handling. The only `Feature`
   is `threads`. (The four Wasm 3.0 proposals that flipped in `v0.12.0` are on by default, and can only be turned
   *off*, by their environment rollbacks.)
-- **Core calls cannot be cancelled.** `Instance.Call` takes no `context`.
+- **Core calls cannot be cancelled.** `Instance.Call` takes no `context`. Since `v0.18.0` a call in flight can be
+  ended, by `Instance.Close`, which is terminal: the call returns `ErrTerminated`.
 - **No exported-global enumeration** and no global writes. Memories and tables are not exposed.
 - **Component values**: only `u32`, `string`, `list` and `record` cross the boundary (a `tuple` arrives as a record).
   `bool`, the other integer and float widths, `char`, `variant`, `enum`, `option`, `result`, `flags` and resource
@@ -319,7 +379,9 @@ default and cannot be turned on publicly.
   into.
 - **`Component.Handler()` does not refuse a component with no handler**: every request is answered with the 500
   page. Check `Component.Exports()` first, as `burroughs serve` does.
-- **`Instance` concurrency is not documented.**
+- **Whether two `Call`s may run at once on one `Instance` is not decided** (ADR 0150 leaves it open). Since
+  `v0.18.0`, `Close`, `Fault`, `Stop` and `Resume` are documented as safe from any goroutine, concurrently with a
+  `Call`.
 
 ## WASI coverage
 
@@ -381,10 +443,14 @@ default and cannot be turned on publicly.
 - **Built and tested:** 64-bit Linux (`ubuntu-24.04`, x86-64 and arm64 runners) and macOS (development, plus a darwin
   CI job).
 - **Windows** runs the test suite in a separate CI workflow that is measured, not a gate, and does not block a merge. Treat it as unsupported.
-  **A multi-threaded Go component does not run on Windows** ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165),
-  repair [#674](https://github.com/scttfrdmn/burroughs/issues/674); see
-  [above](#behind-gatecm-shared-memory-off-by-default)). `v0.17.0` adds no Windows limit, and its #1445 repair ends
-  the reset C4's no-dir control read twice there. The four Windows limits `v0.16.0` added stand:
+  **Since `v0.18.0` a linear memory reserves address space on Windows**, through `VirtualAlloc` (ADR 0153,
+  [#674](https://github.com/scttfrdmn/burroughs/issues/674) and
+  [#1165](https://github.com/scttfrdmn/burroughs/issues/1165), both closed), so `memory.grow` no longer copies there
+  and a shared memory is no longer capped at 128 pages: a threaded Go guest no longer runs out of memory there. The
+  workflow gains a non-race job on the default build, `windows-reserve`. Its race job keeps the `burroughs_noreserve`
+  build, the only lane with guest memory on the Go heap, so the 128-page cap still binds there, and the three tests
+  that reach it are mapped to [#1494](https://github.com/scttfrdmn/burroughs/issues/1494) (open) and pass on
+  `windows-reserve`. C6 is green on the Windows lane. The four Windows limits `v0.16.0` added stand:
   - C4's stock-Go arm reads `other` at `/peer-down`: stock Go on Windows reports a refused dial as `Errno(10061)`,
     which `errors.Is` does not match to `ECONNREFUSED`; both Burroughs arms map it themselves and pass
     ([#1415](https://github.com/scttfrdmn/burroughs/issues/1415));

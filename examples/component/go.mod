@@ -2,4 +2,4 @@ module example.com/component
 
 go 1.26
 
-require github.com/scttfrdmn/burroughs v0.17.0
+require github.com/scttfrdmn/burroughs v0.18.0

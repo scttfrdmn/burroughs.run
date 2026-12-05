@@ -6,7 +6,7 @@ wip: true
 
 ***Subject to change**. This page states only what is decided or scheduled, without dates.
 The authority is the GitHub tracker: milestones are the phase ladder, and an issue joins a milestone when it is
-scheduled, not when it is filed. Read on 2026-12-01, after `v0.17.0`.*
+scheduled, not when it is filed. Read on 2026-12-04, after `v0.18.0`.*
 
 ## The phase ladder
 
@@ -15,23 +15,65 @@ The project moves through a sequence of artifacts. Each rung corresponds to sect
 | Rung | Contract | Artifact | State |
 | --- | --- | --- | --- |
 | **v0**: interpreter | — | decoder, internal form, validator, interpreter; the MVP core suite green; every Wasm 3.0 gate present with its default a recorded decision | **done**, at `v0.4.0` |
-| **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **current phase.** Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`; host-started threads are not built. |
-| **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | not started |
-| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. |
+| **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **done**, closed with `v0.18.0`. Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`. Since `v0.18.0` a host joins, fault-checks, stops, resumes and closes the threads a `wasip1` guest starts, and a core `Instance` has the same lifecycle; host-started threads and embedder host functions are not built, by Scott's ruling on #657. **`v0.18.0` discharged its closing conditions**, and its milestone, `v1 threads + safepoints`, is closed. |
+| **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | **current phase**, since 2026-12-04 on Scott's word. Not started: its plan comes first. |
+| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. Since `v0.18.0`, contract §10.4 is resolved: H-3's guest-visible cancel, its MAY, is the Component Model's own `subtask.cancel`, which the contract calls v3's. |
 
 Engine releases are `0.x` minors, each mapped to a milestone. `1.0.0` is reserved and is not on this page.
 
 ## Next: not yet planned
 
-No milestone after `v0.17.0` exists on the tracker. `v0.17.0` was cut on 2026-12-01
-([#1470](https://github.com/scttfrdmn/burroughs/issues/1470)), and its plan
-([#1422](https://github.com/scttfrdmn/burroughs/issues/1422)) is shut. Its
-[milestone](https://github.com/scttfrdmn/burroughs/milestone/16) closes with the release issue once this site serves
-the release. This page will name the next milestone when one is scheduled. Scott's direction for `v0.17.0`, of 2026-11-29, chose *"Go services, usable"* over closing v1's public
-surface, opening v2 (stack switching) and a compiler, and the plan left each of those out of scope, with CM 0.3.1 and
-a `gate:cm-shared-memory` flip; none is on a release milestone. The rulings of 2026-11-24 on `v0.16.0`'s plan
-stand: CM 0.3.1 is deferred *"to its own milestone once a Go guest needs one of its features"*, and whether
-`gate:cm-shared-memory` ever defaults on is left open, so until Scott decides, no flip is proposed.
+No milestone after `v0.18.0` exists on the tracker. `v0.18.0` was cut on 2026-12-04
+([#1514](https://github.com/scttfrdmn/burroughs/issues/1514)), and its plan
+([#1480](https://github.com/scttfrdmn/burroughs/issues/1480)) is shut. Its
+[milestone](https://github.com/scttfrdmn/burroughs/milestone/17) closes with the release issue once this site serves
+the release. This page will name the next milestone when one is scheduled. Stack switching (v2) and a compiler are
+on no release milestone. The rulings of 2026-11-24 on `v0.16.0`'s plan stand: CM 0.3.1 is deferred *"to its own
+milestone once a Go guest needs one of its features"*, and whether `gate:cm-shared-memory` ever defaults on is left
+open, so until Scott decides, no flip is proposed.
+
+## Done in v0.18.0: v1's public surface, closed
+
+`v0.18.0` (2026-12-04) makes the threads phase's mechanism reachable by an embedder, on the plan
+[#1480](https://github.com/scttfrdmn/burroughs/issues/1480) and Scott's rulings of 2026-12-03. No gate flips.
+
+- **A handle on a preview-1 guest's threads** (A2, [#657](https://github.com/scttfrdmn/burroughs/issues/657),
+  option A; ADR 0152): `WASIP1Config.Start` returns a `*WASIP1Process` whose `Wait`, `Threads`, `Join`, `Fault`,
+  `Stop`, `Resume` and `Close` reach `_start` and every thread the guest started.
+- **The core `Instance`'s lifecycle** (A1, [#1477](https://github.com/scttfrdmn/burroughs/issues/1477), ADR 0150):
+  `Close`, `Fault`, `Stop` and `Resume`.
+- **`WASIP1Config.Run` ends on a guest-started thread's trap** (B,
+  [#1474](https://github.com/scttfrdmn/burroughs/issues/1474), ADR 0156), as wasi-threads does, and returns it as
+  `ErrThreadFault`; the handle keeps ADR 0071's answer.
+- **§8 M-1 on Windows** (X1 and X2, [#674](https://github.com/scttfrdmn/burroughs/issues/674) and
+  [#1165](https://github.com/scttfrdmn/burroughs/issues/1165), ADR 0153): a linear memory reserves address space
+  through `VirtualAlloc`, so a shared memory is no longer capped at 128 pages there.
+- **Repairs by default:** `burroughs run` exits a preview-1 trap with 4 and a refused command with 3 (G1, grave
+  [#1475](https://github.com/scttfrdmn/burroughs/issues/1475)); a spawn waits out a stop (W0,
+  [#1476](https://github.com/scttfrdmn/burroughs/issues/1476), ADR 0151); a re-exported `mstart` is refused at link
+  ([#1482](https://github.com/scttfrdmn/burroughs/issues/1482)); and the H-3 census's host waits, which `Close` now
+  ends (graves [#1492](https://github.com/scttfrdmn/burroughs/issues/1492),
+  [#1499](https://github.com/scttfrdmn/burroughs/issues/1499) and
+  [#1502](https://github.com/scttfrdmn/burroughs/issues/1502); ADRs 0157–0159), with a host function's memory access
+  that waits out a stop (grave [#1488](https://github.com/scttfrdmn/burroughs/issues/1488), ADR 0155).
+- **The contract's records:** SP-3 is discharged by the existing timer waits (S3,
+  [#1047](https://github.com/scttfrdmn/burroughs/issues/1047), ADR 0154); SP-1 reading (a) is complete, and #1138 is
+  a named limit (R3, [#515](https://github.com/scttfrdmn/burroughs/issues/515)); §10.4 is resolved on Scott's stamp
+  (R2, [#13](https://github.com/scttfrdmn/burroughs/issues/13), ADR 0160); and ADR 0004 is amended so that closing v1
+  is a `0.x` release and `v1.0.0` waits for Scott's separate word (R1,
+  [#1478](https://github.com/scttfrdmn/burroughs/issues/1478)).
+- **The milestone's outcome witness is C6** ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)): threads012,
+  a fork-built Go program with real threads, runs through `Start`, is stopped and resumed while `_start` is inside
+  its first write, has the threads it started named, and completes with stock Go's output. C6 is green on the Linux,
+  macOS and Windows lanes.
+
+The public API it adds is those methods, `ThreadID`, six sentinels (`ErrThreadFault`, `ErrTerminated`, `ErrClosed`,
+`ErrStopDeadline`, `ErrStopInProgress` and `ErrUnknownThread`) and CLI exit codes 10 and 11, and nothing else. Scott's
+ruling declined embedder host functions ([#804](https://github.com/scttfrdmn/burroughs/issues/804)) and a
+host-started spawn. Its known limits, among them the cost of a preview-1 write to a pipe from a spawned thread
+([#1503](https://github.com/scttfrdmn/burroughs/issues/1503)), are on [Known limits and status](limits-and-status.md).
+Every figure it measured was taken on janus (x86-64), and arm64 is unmeasured
+([#1467](https://github.com/scttfrdmn/burroughs/issues/1467)).
 
 ## Done in v0.17.0: Go services on Burroughs, usable
 
@@ -115,9 +157,9 @@ R-1's wake clause ([#1048](https://github.com/scttfrdmn/burroughs/issues/1048), 
 [#1339](https://github.com/scttfrdmn/burroughs/issues/1339)), and the contract's R-1 amendment and R-4 and T-1
 appends, on Scott's stamp on [#1334](https://github.com/scttfrdmn/burroughs/issues/1334). By default it also fixed
 `v0.14.0`'s futures limit ([#1325](https://github.com/scttfrdmn/burroughs/issues/1325)). The plan and its rulings are
-on [#1332](https://github.com/scttfrdmn/burroughs/issues/1332). A multi-threaded Go component does not run on Windows
-([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)); that and the rest of its known limits are on
-[Known limits and status](limits-and-status.md).
+on [#1332](https://github.com/scttfrdmn/burroughs/issues/1332). At `v0.15.0` a multi-threaded Go component did not
+run on Windows ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)), until `v0.18.0`'s reservation there;
+its other known limits are on [Known limits and status](limits-and-status.md).
 
 ## Done in v0.14.0: WASI 0.3 for a single-threaded component
 
@@ -142,9 +184,10 @@ extended constant expressions, tail calls, multi-memory and memory64. Its open k
 Phase 4 fork's `LockOSThread` crash ([#1157](https://github.com/scttfrdmn/burroughs/issues/1157)), which the fork's
 fix cleared for `v0.13.0`.
 
-The open v1 issues around it include engine-native safepoints and `stop(deadline)` as public surface (#515), and the
-contract's open question on cancelling blocked host calls (§10.4, H-3, #13). The per-thread execution context
-(#514) was closed on 2026-11-07. Host-started threads (a spawn in the Go API) are not built.
+The open v1 issues around it then included engine-native safepoints and `stop(deadline)` as public surface (#515),
+and the contract's open question on cancelling blocked host calls (§10.4, H-3, #13). Both were closed for `v0.18.0`
+(above), and the per-thread execution context (#514) was closed on 2026-11-07. Host-started threads (a spawn in the
+Go API) are not built.
 
 ## Default-off gate flips
 
@@ -160,7 +203,7 @@ for GC or exception handling.
 
 ## Later
 
-- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.17.0` serves. What `v0.17.0` names as not yet
+- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.18.0` serves. What `v0.18.0` names as not yet
   reached includes a host-to-host stream copy, so a served response can be a body the host produced
   ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)). The Phase 4 fork's streaming and trailers, which
   `v0.16.0` named as not built, are built as its row F14, and `v0.17.0`'s C5 reads them. CM 0.3.1 is deferred

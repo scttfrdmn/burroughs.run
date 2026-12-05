@@ -4,22 +4,27 @@ wip: true
 
 # The v0.12.0 threads witness
 
-*Written against `v0.17.0`, about the witness that shipped in `v0.12.0`. Its claim is unchanged, and `v0.17.0`
-repaired how it is shown ([#1448](https://github.com/scttfrdmn/burroughs/issues/1448)): its guest, rebuilt by the
-fork at `1b80399`, now meets at a rendezvous first, and the test asserts the guest's parallelism there and at the
-engine's exact high-water mark of agents executing guest code, where it had sampled a gauge every 200 µs.
-`v0.17.0`'s own witness is a different one, C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)): a
-fork-built Go `net/http` service under `burroughs serve --max-instance-tasks 8` that holds eight requests in one
-instance. `v0.16.0`'s was C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)), a fork-built Go
+*Written against `v0.18.0`, about the witness that shipped in `v0.12.0`. Its claim is unchanged, and so are its test
+and its guest, which `v0.18.0` did not touch. `v0.17.0` repaired how it is shown
+([#1448](https://github.com/scttfrdmn/burroughs/issues/1448)): its guest, rebuilt by the fork at `1b80399`, now meets
+at a rendezvous first, and the test asserts the guest's parallelism there and at the engine's exact high-water mark
+of agents executing guest code, where it had sampled a gauge every 200 µs. **`v0.18.0`'s own witness, C6
+([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)), runs this witness's guest**, threads012, through
+`WASIP1Config.Start`'s handle
+([`c6_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.18.0/c6_test.go)): it is stopped and resumed while
+`_start` is inside its first write, the threads it started are named, and it completes with stock Go's output. C6 is
+not described further on this page. `v0.17.0`'s witness was C5
+([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)): a fork-built Go `net/http` service under `burroughs
+serve --max-instance-tasks 8` that holds eight requests in one instance. `v0.16.0`'s was C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)), a fork-built Go
 `net/http` service served through `wasi:http` under `burroughs serve --dir`, `v0.15.0`'s was C3
 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)), a fork-built Go program at GOMAXPROCS 4 running
 inside a component on four agents at once, behind the default-off `gate:cm-shared-memory`, and `v0.14.0`'s was C2
 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)), a fork-built single-threaded `net/http` server.
-Every figure here comes from the witness test at `v0.17.0`,
-[`internal/wasi/threads012_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.17.0/internal/wasi/threads012_test.go),
+Every figure here comes from the witness test at `v0.18.0`,
+[`internal/wasi/threads012_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.18.0/internal/wasi/threads012_test.go),
 from its guest's source,
-[`guest.go.txt`](https://github.com/scttfrdmn/burroughs/blob/v0.17.0/internal/wasi/testdata/threads012/guest.go.txt),
-or from the `v0.17.0` block of the [changelog](https://github.com/scttfrdmn/burroughs/blob/v0.17.0/CHANGELOG.md).
+[`guest.go.txt`](https://github.com/scttfrdmn/burroughs/blob/v0.18.0/internal/wasi/testdata/threads012/guest.go.txt),
+each the same as at `v0.17.0`, or from the `v0.17.0` block of the [changelog](https://github.com/scttfrdmn/burroughs/blob/v0.17.0/CHANGELOG.md).
 A figure from `v0.12.0`'s test, [the same file at that
 tag](https://github.com/scttfrdmn/burroughs/blob/v0.12.0/internal/wasi/threads012_test.go), says so.*
 
@@ -117,8 +122,8 @@ clause 3's own:
   the torture suite's `c4lock` is its witness. The guest was rebuilt for `v0.17.0` and still does not pin: it relies
   on `GOMAXPROCS` and spinning goroutines.
 - **`burroughs run` itself is not under test here.** The test calls the function `burroughs run` calls. Running the
-  committed guest through a `v0.17.0` CLI by hand, built from the tag, prints the four lines above and exits 0
-  (observed on darwin/arm64 for this page). That is an observation, not a test.
+  committed guest through a `v0.18.0` CLI by hand, built from the tag, prints the four lines above and exits 0
+  (observed on darwin/arm64 for this page, as with a `v0.17.0` CLI before it). That is an observation, not a test.
 - **One platform measured the spin.** On darwin/arm64 the repaired witness passed 800 of 800 runs, plain and under
   `-race`, alone and beside a concurrent test run, and at `-cpu 1` and `-cpu 2`. The longest spin was 45,543
   iterations, at `-cpu 1`, against the bound's 67,108,864. CI's runners were not sampled. CI runs the witness on linux

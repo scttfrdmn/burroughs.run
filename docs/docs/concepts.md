@@ -4,7 +4,7 @@ wip: true
 
 # Concepts
 
-*Written against `v0.17.0`. The contract summaries below are simplifications. The normative text is
+*Written against `v0.18.0`. The contract summaries below are simplifications. The normative text is
 `docs/burroughs-contract-v0.1.md` in the repository, and wherever this page and that file differ, the file is
 right.*
 
@@ -23,21 +23,22 @@ non-Go guests beyond conformance, and, for now, production hardening and sandbox
 modules. **Burroughs describes itself as a research engine first.** Keep that last non-goal in mind before running
 untrusted code.
 
-| § | Subject | What it promises (simplified) | State at v0.17.0 |
+| § | Subject | What it promises (simplified) | State at v0.18.0 |
 | --- | --- | --- | --- |
-| §2 | Threads | Real OS threads for wasm threads (`spawn`). No main-thread special case, so any thread may block. Futex-backed `wait`/`notify`. A cheap per-thread slot (the Go `g` register analog). Defined exit, join and detach. | Built in the engine. **A `wasip1` guest reaches it** through the `"burroughs" "spawn"` import, which T-1 now names. Since `v0.15.0`, T-1's append names a component's door too, `burroughs:threads/spawn@0.1.0`, entering at the core export `mstart`; it is offered only behind `gate:cm-shared-memory`, which is off by default (ADR 0131). There is no host-side spawn in the Go API. |
-| §3 | Safepoints | Preemption is the engine's job. `stop(deadline)` brings every guest thread to a safepoint in bounded time, without the guest instrumenting its own code. A thread blocked in a host call or a `wait` counts as stopped. | Built in the engine, **not public**. A Go guest's stop-the-world still depends on the fork compiler's loop checks (#1064). |
-| §4 | Boundary memory model | Every host↔guest crossing is a full fence: what one side wrote is visible to the other after the crossing. | Litmus battery: 19 of 19 cases implemented, witnessed with Go's race detector and scheduling. A separate hardware reading (`scripts/hwlitmus.sh`) witnesses the ordering of aligned accesses on Apple arm64 only; B-MM-5 carries a note saying so. |
-| §5 | Blocking host calls | A blocking host call blocks only its own thread. Host calls never re-enter the guest on the caller's stack. | Engine-internal. The public API has no host-function registration. |
+| §2 | Threads | Real OS threads for wasm threads (`spawn`). No main-thread special case, so any thread may block. Futex-backed `wait`/`notify`. A cheap per-thread slot (the Go `g` register analog). Defined exit, join and detach. | Built in the engine. **A `wasip1` guest reaches it** through the `"burroughs" "spawn"` import, which T-1 now names. Since `v0.15.0`, T-1's append names a component's door too, `burroughs:threads/spawn@0.1.0`, entering at the core export `mstart`; it is offered only behind `gate:cm-shared-memory`, which is off by default (ADR 0131). **Since `v0.18.0` the host-side join is public** for threads a `wasip1` guest starts: `WASIP1Config.Start`'s handle names them (`Threads`), joins them (`Join`), reports a fault (`Fault`) and ends them (`Close`) (ADR 0152). There is no host-side spawn in the Go API. |
+| §3 | Safepoints | Preemption is the engine's job. `stop(deadline)` brings every guest thread to a safepoint in bounded time, without the guest instrumenting its own code. A thread blocked in a host call or a `wait` counts as stopped. | Built in the engine, and **public since `v0.18.0`**: `Stop` and `Resume` on a core `Instance` (ADR 0150) and on `WASIP1Config.Start`'s handle (ADR 0152). SP-3 is discharged by the existing timer waits (ADR 0154). A Go guest's stop-the-world still depends on the fork compiler's loop checks (#1064). |
+| §4 | Boundary memory model | Every host↔guest crossing is a full fence: what one side wrote is visible to the other after the crossing. | Litmus battery (§§2–5): 21 of 21 cases implemented, witnessed with Go's race detector and scheduling. A separate hardware reading (`scripts/hwlitmus.sh`) witnesses the ordering of aligned accesses on Apple arm64 only; B-MM-5 carries a note saying so. |
+| §5 | Blocking host calls | A blocking host call blocks only its own thread. Host calls never re-enter the guest on the caller's stack. | Engine-internal. The public API has no host-function registration, so H-1 and H-2 are vacuous for an embedder. **Since `v0.18.0` H-3's MUST is met:** `Close` ends a thread parked in any host call that waits outside the engine, on preview 1 and on the component path (ADRs 0157–0159), with one case named rather than ended, a target swapped for a FIFO between an open's `Stat` and the open. §10.4 is resolved (ADR 0160), and H-3's MAY, a guest-visible cancel, is the Component Model's `subtask.cancel`. |
 | §6 | Event loop (WASI 0.3) | Readiness is pulled by the guest's scheduler in batches (`poll_ready`), never pushed into guest code by callback. | Async component ABI on by default. Since `v0.14.0`, WASI 0.3 is served to a component (`wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets` TCP and name lookup), and since `v0.16.0` its `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP too. The Phase 4 fork's `GOOS=wasip3` runtime has a netpoller over one waitable set. **R-1 was amended on Scott's stamp on [#1334](https://github.com/scttfrdmn/burroughs/issues/1334) (2026-11-22):** `poll_ready` is discharged by `waitable-set.wait` and `.poll`, and the wake requirement stands in that vocabulary, across agents of one instance and at shutdown. That wake is built and witnessed in `v0.15.0` ([#1338](https://github.com/scttfrdmn/burroughs/issues/1338), which closed [#1048](https://github.com/scttfrdmn/burroughs/issues/1048)), and R-4 was appended: parallel agents share the instance's handle table. **R-5 gained an append on Scott's stamp on [#1382](https://github.com/scttfrdmn/burroughs/issues/1382) (2026-11-24):** a host-initiated call of a component export, such as `wasi:http/handler#handle` once per request or `wasi:cli/run#run`, is a call, not a delivery of readiness, so R-2's "never pushed by callback into guest code" does not reach it; and a guest that runs its own scheduler inside a stackless (callback) lift, as a Go program does when the lift's callback drives the Go scheduler, is a stackless lift. R-2's text is unchanged. `v0.16.0`'s serving of `wasi:http` builds to it, and so does `v0.17.0`'s, whose served instance may hold up to `ComponentConfig.MaxInstanceTasks` tasks at once (default one), admitting a request only where every task is parked; its tasks never run in parallel (ADR 0148). WASI 0.3 across more than one thread is behind `gate:cm-shared-memory`, off by default. |
 | §7 | Stacks | Stack switching with growable continuation stacks (a `morestack` analog), walkable by a guest GC. | **Not started** (v2). |
-| §8 | Memory | `memory.grow` is cheap (reserve address space, commit on grow). A decommit hook. memory64 and multi-memory. WasmGC for conformance only. | Address-space reservation is in the code (ADR 0076, accepted 2026-10-28). Since `v0.13.0`, on darwin and 64-bit linux, reservations are mapped at or above 16 TiB, clear of the band the Go race runtime needs for its heap (ADR 0113). memory64 and multi-memory are on by default since `v0.12.0`; GC is gated off. |
+| §8 | Memory | `memory.grow` is cheap (reserve address space, commit on grow). A decommit hook. memory64 and multi-memory. WasmGC for conformance only. | Address-space reservation is in the code (ADR 0076, accepted 2026-10-28). Since `v0.13.0`, on darwin and 64-bit linux, reservations are mapped at or above 16 TiB, clear of the band the Go race runtime needs for its heap (ADR 0113). Since `v0.18.0` Windows reserves too, through `VirtualAlloc`, committing each range before it is published (ADR 0153). memory64 and multi-memory are on by default since `v0.12.0`; GC is gated off. |
 | §9 | Gates and conformance | Every proposal sits behind a gate. A gate defaults on only after its own spec suite is green on both a TSO (x86-64) and a weakly-ordered (arm64) platform. | See below. |
-| §10 | Open questions | Settled by decision records, never silently in code. | Several still open. |
+| §10 | Open questions | Settled by decision records, never silently in code. | Several still open. Item 3 (thread exit, join and detach) was resolved by ADR 0071, and item 4 (cancelling blocked host calls) by ADR 0160 in `v0.18.0`. |
 
 The contract versions **independently** of the engine. Every release states which contract it implements, and
-`v0.17.0` implements contract v0.1, with the R-1 amendment and the R-4 and T-1 appends stamped on #1334, and the R-5
-append stamped on #1382, as `v0.16.0` did: it adds or amends no contract text. The contract
+`v0.18.0` implements contract v0.1, with the R-1 amendment and the R-4 and T-1 appends stamped on #1334, the R-5
+append stamped on #1382, and one clause amended in place on Scott's stamp on #13 (2026-12-04, ADR 0160): §5 H-3
+loses *"(open: §10.4)"* and gains a dated note, and §10 item 4 is marked resolved. The contract
 is appended to and amended in place, not re-versioned (ADR 0004), and each text an amendment follows stays visible.
 
 ## Gates
@@ -51,7 +52,7 @@ A **gate** is a switch around one proposal. Two rules govern gates (contract §9
 There are two kinds of gate: **decoder feature gates**, which decide which binary constructs are admitted (from
 `internal/binary.DefaultFeatures`), and **config gates** for the component tiers.
 
-| Gate | Kind | Default in v0.17.0 | Rollback / enable |
+| Gate | Kind | Default in v0.18.0 | Rollback / enable |
 | --- | --- | --- | --- |
 | SIMD (`0xfd`, `v128`) | feature | **on** | none |
 | relaxed SIMD | feature | **on** | none |
@@ -71,7 +72,7 @@ Wasm 2.0's features (reference types, bulk memory, multi-value, and the rest) ar
 grants: a directory (`--dir`, `--scratch`, `ComponentConfig.Preopens`), the network (`--inherit-network`,
 `--allow-ip-name-lookup`) and outgoing HTTP (`--allow-http`, `AllowHTTP`) are capabilities that deny by default, not
 gates. Nor is `ComponentConfig.MaxInstanceTasks` (`burroughs serve --max-instance-tasks`), a setting whose default
-is one (ADR 0148). `v0.17.0` flipped no gate, and neither did `v0.16.0`.
+is one (ADR 0148). `v0.18.0` flipped no gate, and neither did `v0.17.0` or `v0.16.0`.
 
 A module using a default-off proposal is not broken, and Burroughs does not call it broken: it is refused as
 `ErrGated` (CLI exit 6), naming the proposal. The repository's conformance harness runs an "all gates on" lane in
@@ -88,8 +89,9 @@ flipped, and the spec suite's board does not reach component code, so it has no 
 0106) admitted shared memories and atomics, but at first no public path could start a second thread. Since `v0.12.0`
 a `wasip1` guest starts its own, through the `"burroughs" "spawn"` import. Since `v0.15.0`, with
 `gate:cm-shared-memory` on, a component starts its own too, through `burroughs:threads/spawn@0.1.0`, and its agents
-execute guest code at once, each a thread of its spawner's task (ADR 0130). Core `Instantiate` still supplies no
-imports, so a core module's shared memory has one agent.
+execute guest code at once, each a thread of its spawner's task (ADR 0130). Since `v0.18.0` a host reaches a
+`wasip1` guest's threads through `WASIP1Config.Start`'s handle (ADR 0152), and `WASIP1Config.Run` ends on the first
+trap of one (ADR 0156). Core `Instantiate` still supplies no imports, so a core module's shared memory has one agent.
 
 ## The vocabulary: trap, refused, declined, unsupported, gated
 
@@ -112,6 +114,10 @@ in the default feature set is known to trigger a decline, so you are unlikely to
 
 Component calls add four more outcomes: **cancelled** (`ErrCancelled`, 7), **closed** (`ErrComponentClosed`, 8),
 **close incomplete** (`ErrCloseIncomplete`, 9) and **locked** (`ErrInstanceLocked`, 4, because a trap caused it).
+Since `v0.18.0` the lifecycle of a core `Instance` and of `WASIP1Config.Start`'s handle adds: **thread fault**
+(`ErrThreadFault` wrapping the thread's `*Trap`, 4), **terminated** (`ErrTerminated`, a call `Close` ended, 7),
+**closed** (`ErrClosed`, 8), **stop deadline** (`ErrStopDeadline`, 10) and **request refused** (`ErrStopInProgress`
+or `ErrUnknownThread`, 11).
 
 ## Conformance: the spec suite board
 
@@ -124,15 +130,15 @@ $ go test ./internal/spec/ -run TestPhase1Files -v   # print the board
 $ make conformance                                   # assert it, default lane and all-gates-on lane
 ```
 
-*These commands were not run for this page.* For reference, the `v0.17.0` release notes record the core board as
-**63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented over 256 files**, unchanged from `v0.16.0`,
-`v0.15.0`, `v0.14.0`, `v0.13.0` and `v0.12.0` (`v0.11.0`: 60957 pass, 4187 gated; `v0.12.0`'s four flips answered
-the difference). The all-gates-on lane reads 65109 pass, 0 fail, 0 gated. The separate threads lane reads 576 pass,
-41 fail and 2 bound, and all 41 failures are rows from a superseded corpus, with no engine defects. `v0.17.0`'s
-interpreter and validator changes are on the board's path, and each left every figure unchanged in every lane. The
-board's harness does not reach component code or `serve`, so the rest of `v0.17.0`'s subject is not on it: C5, the
-fixtures read on wasmtime 49.0.3 and the benchmark A/Bs on janus are its readings. Those are that release's figures,
-quoted from `CHANGELOG.md`. Run the board for current ones.
+*These commands were not run for this page.* For reference, the `v0.18.0` release notes record the core board as
+**63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented over 256 files**, unchanged from `v0.17.0`,
+`v0.16.0`, `v0.15.0`, `v0.14.0`, `v0.13.0` and `v0.12.0` (`v0.11.0`: 60957 pass, 4187 gated; `v0.12.0`'s four
+flips answered the difference). The all-gates-on lane reads 65109 pass, 0 fail, 0 gated. The separate threads lane
+reads 576 pass, 41 fail and 2 bound, and all 41 failures are rows from a superseded corpus, with no engine defects.
+`v0.18.0`'s spawn wait, held-stop wait and Windows commit seam are on the board's path, and each left every figure
+unchanged in every lane. The board's harness does not reach preview 1, the public handle or component code, so the
+rest of `v0.18.0`'s subject is not on it: C6, the witnesses and the benchmark A/Bs on janus are its readings. Those
+are that release's figures, quoted from `CHANGELOG.md`. Run the board for current ones.
 
 The board has five verdict columns:
 
@@ -158,5 +164,8 @@ the component spawn door and an agent's exit or trap, 0133, 0134 and 0138 for `w
 `wasi:http` and its grant, 0136 for a callee resolved at `task.return` and a host call of an export, 0137 for serving
 `wasi:http`, 0139 for `Close` ending a cross-instance deadlock, 0140 for UDP, 0141 for a component loaded once and
 every instance walked from that loaded form, 0142 to 0147 for `v0.17.0`'s validator and interpreter costs, 0148 for a
-served instance's ceiling of tasks, and 0149 for draining an unread request body) all resolve there. Work, bugs
+served instance's ceiling of tasks, 0149 for draining an unread request body, 0150 for a core `Instance`'s
+lifecycle, 0151 for a spawn that waits out a stop, 0152 for the `wasip1` handle, 0153 for Windows' reservation, 0154
+for SP-3, 0155 for a host call's memory access during a stop, 0156 for `Run` ending on a thread's trap, 0157 to 0159
+for `Close` ending a host call that waits outside the engine, and 0160 for §10.4) all resolve there. Work, bugs
 ("graves") and roadmap live in GitHub issues and milestones.

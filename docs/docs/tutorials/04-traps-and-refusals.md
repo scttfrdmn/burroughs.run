@@ -54,7 +54,7 @@ Notes on each line:
   restating the spec's rules.
 - **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The public
   API cannot turn GC or exception handling on.** Both are off by default and no `Feature` reaches them, so through
-  the public API this result is still final in `v0.17.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
+  the public API this result is still final in `v0.18.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
   tail-call module here. Both proposals are on by default now, so those modules are admitted, and the two that
   stay off took their place.)
 - **Unlinkable**: the core `Instantiate` path has no way to supply imports, so the module is refused when it loads,
@@ -67,7 +67,8 @@ Notes on each line:
   though: `Instantiate` supplies no imports, so nothing here starts a second thread, and `memory.atomic.wait32` can
   only return 2 ("timed-out"), or 1 ("not-equal") if the value already differs. With no timeout it blocks for ever,
   which since `v0.14.0` no longer ends the process with Go's deadlock fatal
-  ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303)). (A `wasip1` command can start its own threads,
+  ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303)), and since `v0.18.0` ends when another goroutine
+  calls `Instance.Close`: the call returns `ErrTerminated`. (A `wasip1` command can start its own threads,
   through the `"burroughs" "spawn"` import, since `v0.12.0`.)
 
 ## Traps
@@ -169,6 +170,13 @@ Its `main` runs `describe` over one error of each kind it can produce without fi
 --8<-- "examples/describe/output.txt"
 ```
 
-**Order matters in one place: test `ErrInstanceLocked` before the `*Trap` case.** A locked-instance error wraps the
+**Order matters in the template in one place: test `ErrInstanceLocked` before the `*Trap` case.** A locked-instance error wraps the
 trap that caused the lock, so it also satisfies `errors.As(err, &trap)`. If the trap case came first, the locked case
 could never be reached.
+
+**Since `v0.18.0`, `ErrThreadFault` wraps a `*Trap` too**: a thread the guest started ended in a trap, which
+`WASIP1Config.Run` returns and `WASIP1Process.Fault` and `Join` report. A switch that must tell a thread's trap from
+the call's own tests it before the `*Trap` case, as above. The template does not, so it describes a thread's trap as
+a trap, which is the same answer a caller asking only whether something trapped gets. Its other `v0.18.0` sentinels,
+`ErrTerminated`, `ErrClosed`, `ErrStopDeadline`, `ErrStopInProgress` and `ErrUnknownThread`, come from the
+lifecycle methods, which the template does not call (see the [embedding guide](../embedding.md#errors)).
