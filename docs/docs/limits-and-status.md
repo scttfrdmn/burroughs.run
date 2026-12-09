@@ -4,16 +4,21 @@ wip: true
 
 # Known limits and status
 
-*This list is as of `v0.18.0` (2026-12-04). It is drawn from that release's **Known limits** in
+*This list is as of `v0.19.0` (2026-12-09). It is drawn from that release's **Known limits** in
 `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
-marked. The issue states were read from GitHub's issues API on 2026-12-04. For anything later, check the newest
+marked. The issue states were read from GitHub's issues API on 2026-12-09. For anything later, check the newest
 release block in `CHANGELOG.md`.*
 
 ## Phase
 
-Burroughs is in **v2, the stack-switching phase**, since 2026-12-04, on Scott's word after `v0.18.0`
-([recorded on #1514](https://github.com/scttfrdmn/burroughs/issues/1514#issuecomment-7431147624)). None of v2 is built
-yet: contract §7's work has a plan to come first. v0's closure conditions were all discharged at `v0.4.0`.
+Burroughs is in **v2, the stack-switching phase**, since 2026-12-04, on Scott's word after `v0.18.0` (ADR 0161,
+[recorded on #1514](https://github.com/scttfrdmn/burroughs/issues/1514#issuecomment-7431147624)). **`v0.19.0` is v2's
+engine half**, on the plan [#1517](https://github.com/scttfrdmn/burroughs/issues/1517): the stack-switching proposal
+decodes, validates, reads as text and runs behind `gate:stack-switching`, and its own suite is green on its lane, which
+is the gate's acceptance condition and not its flip. The gate is off by default and internal only, so no public door
+reaches it ([below](#behind-gatestack-switching-off-by-default-and-internal-only)). The phase line stays at v2: what
+reach a consumer needs, and the Phase 4 fork's half, are the next v2 milestone's. v0's closure conditions were all
+discharged at `v0.4.0`.
 **`v0.18.0` discharged v1's closing conditions**: the issues they named are closed, milestone 3 (`v1 threads +
 safepoints`) is closed, and C6 is green on the Linux, macOS and Windows lanes. That release did not move the phase
 line; Scott's word did. `1.0.0` is reserved: closing v1 is a `0.x` release, and `v1.0.0` waits
@@ -24,9 +29,11 @@ conformance milestone was reached.
 
 - **Core WebAssembly**, MVP and Wasm 2.0, plus SIMD, relaxed SIMD, and since `v0.12.0` extended constant
   expressions, tail calls, multi-memory and memory64, through `Instantiate` / `Instance.Call` and `burroughs run`. The
-  spec suite's core board reported 0 failures at `v0.18.0`, unchanged from `v0.17.0`, `v0.16.0`, `v0.15.0`,
-  `v0.14.0`, `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)). Since
-  `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150).
+  spec suite's core board reported 0 failures at `v0.19.0`, unchanged from `v0.18.0`, `v0.17.0`, `v0.16.0`,
+  `v0.15.0`, `v0.14.0`, `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)).
+  Since `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150). Since `v0.19.0` Wasm calls
+  no longer recurse on the Go stack, since every Wasm frame is a record on its stack (ADR 0162). That is on by
+  default, and what a guest observes is unchanged.
 - **WASI preview 1 commands**, such as Go programs built with `GOOS=wasip1`, through `WASIP1Config.Run` and
   `burroughs run`, with args, env, the standard streams, read-only preopens and writable scratch preopens.
 - **Guest-started threads on that path** (since `v0.12.0`, [#1122](https://github.com/scttfrdmn/burroughs/issues/1122)).
@@ -83,9 +90,9 @@ conformance milestone was reached.
   Such a component is **Burroughs-only**: the Canonical ABI requires an unshared canonical memory, so no other engine
   or validator accepts it. Its limits are [listed separately](#behind-gatecm-shared-memory-off-by-default).
 
-## Limits on default-on paths (from v0.18.0's release notes)
+## Limits on default-on paths (from v0.19.0's release notes)
 
-Twenty-eight issues, every one read open on 2026-12-04, and limits that have no issue of their own and are recorded by
+Twenty-nine issues, every one read open on 2026-12-09, and limits that have no issue of their own and are recorded by
 an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone.
 
 - **Shutdown** (new in `v0.18.0`):
@@ -101,7 +108,9 @@ an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the relea
     that stops its own world and then touches memory through its own, waits for a `Resume`. No site does either.
   - **ADR 0154's open question:** the two HTTP-timeout timers cancel a round trip whose own goroutine then stores its
     result off any agent, during a stop.
-- **Cost:** a preview-1 write to a pipe from a spawned thread costs ×4.4, since `v0.18.0` runs a write that can block
+- **Cost:** a `call_indirect` allocates once per call, a trap description formatted whether or not the call traps
+  ([#1535](https://github.com/scttfrdmn/burroughs/issues/1535), new on the list in `v0.19.0`). A preview-1 write to a
+  pipe from a spawned thread costs ×4.4, since `v0.18.0` runs a write that can block
   on a goroutine of its own so that `Close` can end it ([#1503](https://github.com/scttfrdmn/burroughs/issues/1503)).
   A served Go guest's p99 is its own GC cycle at interpreter speed, which splits across two requests about once in 55
   per instance. The levers are [#1505](https://github.com/scttfrdmn/burroughs/issues/1505).
@@ -191,6 +200,30 @@ an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the relea
     (Azure Cobalt 100), in about 1 in 1,315 whole-package runs, and was not seen on AWS Graviton3, 4 or 5, on two
     DGX Sparks, or on x86-64. What a CI run sees is an occasional arm64 red that passes on re-run.
 
+### Behind `gate:stack-switching`, off by default and internal only
+
+These are not on a default-on path, and all are new in `v0.19.0`, whose subject the gate was.
+
+- **No public door reaches it**, by Scott's ruling 2 on [#1517](https://github.com/scttfrdmn/burroughs/issues/1517):
+  there is no environment variable and no public `Feature`. Public reach is decided when a consumer needs it. A
+  module that uses the proposal is refused as `ErrGated`, naming stack switching (observed: `burroughs run` at
+  `v0.19.0` exits 6 on a module declaring a `cont` type).
+- **The proposal's own suite is the only oracle.** wasmtime 51 refuses the proposal on darwin/arm64 (*"not supported
+  on this compiler configuration"*), and janus has no wasmtime.
+- **A suspend or switch whose handler search reaches a canon lower's realloc is an unhandled suspension**, the
+  reference's outcome, where ADR 0162's stamped text says it traps by name. That is open for Scott's ruling
+  ([#1562](https://github.com/scttfrdmn/burroughs/issues/1562)).
+- **The walk (contract §7 S-3) is internal**, and has no public surface:
+  - it assumes one world reaches its continuations ([#1559](https://github.com/scttfrdmn/burroughs/issues/1559));
+  - a running agent's innermost frame is presented at its last call's or entry's pc, not at the poll it parked at
+    ([#1563](https://github.com/scttfrdmn/burroughs/issues/1563));
+  - a fresh continuation's bound values are not presented (ADR 0165 (h)).
+- **S-2's departure:** a fresh continuation's first run allocates about 4.1 KB, and its collector cost grows with the
+  live stack's depth. `switchbench`'s NewToCompletion row read +16.27% from depth 1 to 1000 on its registered run, on
+  janus (ADR 0164).
+- **The walk's registry costs a weak handle per suspended continuation:** +2 allocs/op on SuspendResume and +4 on
+  Switch, at depth 1.
+
 ### Behind `MaxInstanceTasks` above one, off by default
 
 These are not on a default-on path: the ceiling's default is one, at which every rule of the pool is ADR 0137's.
@@ -233,10 +266,23 @@ ruling of 2026-12-03 that SP-1 reading (a) is complete.
 
 ### No longer limits
 
-**As of `v0.18.0`:**
+**As of `v0.19.0`:**
 
-- **Every limit on `v0.17.0`'s list is carried above**, each issue still open, except the Windows limit behind
-  `gate:cm-shared-memory` (#1165), which is gone.
+- **Every limit on `v0.18.0`'s list is carried above**, each issue still open. `v0.19.0` adds one on a default-on
+  path, #1535's cost, and the limits behind `gate:stack-switching`.
+- **No limit a release listed was fixed in `v0.19.0`**, and none of the four code fixes in its **Fixed** list
+  changes what a guest observes: a served body's departure door, which only a test ever set, is now its server's
+  (grave [#1547](https://github.com/scttfrdmn/burroughs/issues/1547)); a test that passed with the safepoint poll it
+  guards deleted now checks the park it names (grave [#1545](https://github.com/scttfrdmn/burroughs/issues/1545)); an
+  internal opcode list that the decline control counts returned each single-byte opcode twice, and no lane's verdict
+  changes ([#1538](https://github.com/scttfrdmn/burroughs/issues/1538)); and a lab script's per-round table names each
+  row's rounds ([#1534](https://github.com/scttfrdmn/burroughs/issues/1534)). Its fifth entry corrects six sentences
+  that E1 made false, with no code change.
+
+**At `v0.18.0`:**
+
+- **Every limit on `v0.17.0`'s list was carried into `v0.18.0`'s**, each issue then still open, except the Windows
+  limit behind `gate:cm-shared-memory` (#1165), which went.
 - **Fixed in `v0.18.0`, and never on a release's list:**
   - `WASIP1Config.Run` reported success when `_start` returned and a thread the guest started had trapped, and hung
     when `_start` waited for that thread; it ends on the thread's trap and returns it
@@ -360,9 +406,11 @@ ruling of 2026-12-03 that SP-1 reading (a) is complete.
 - **No host imports on the core path.** `Config` has no import set and no feature set. Any import is
   `ErrUnlinkable` at load. The only host APIs a guest can reach are WASI preview 1 (via `WASIP1Config`) and the WASI
   0.2 and WASI 0.3 subsets for components.
-- **Two proposals cannot be enabled at all through the public API**: GC and exception handling. The only `Feature`
-  is `threads`. (The four Wasm 3.0 proposals that flipped in `v0.12.0` are on by default, and can only be turned
-  *off*, by their environment rollbacks.)
+- **Three proposals cannot be enabled at all through the public API**: GC, exception handling and, since `v0.19.0`,
+  stack switching, whose gate is internal only by Scott's ruling 2 on #1517 (no environment variable and no `Feature`).
+  So no continuation can be created, resumed or walked from Go or the CLI. The only `Feature` is `threads`. (The
+  four Wasm 3.0 proposals that flipped in `v0.12.0` are on by default, and can only be turned *off*, by their
+  environment rollbacks.)
 - **Core calls cannot be cancelled.** `Instance.Call` takes no `context`. Since `v0.18.0` a call in flight can be
   ended, by `Instance.Close`, which is terminal: the call returns `ErrTerminated`.
 - **No exported-global enumeration** and no global writes. Memories and tables are not exposed.
@@ -441,7 +489,7 @@ ruling of 2026-12-03 that SP-1 reading (a) is complete.
 ## Platforms
 
 - **Built and tested:** 64-bit Linux (`ubuntu-24.04`, x86-64 and arm64 runners) and macOS (development, plus a darwin
-  CI job).
+  CI job). `v0.19.0`'s platforms are unchanged from `v0.18.0`'s.
 - **Windows** runs the test suite in a separate CI workflow that is measured, not a gate, and does not block a merge. Treat it as unsupported.
   **Since `v0.18.0` a linear memory reserves address space on Windows**, through `VirtualAlloc` (ADR 0153,
   [#674](https://github.com/scttfrdmn/burroughs/issues/674) and
@@ -466,6 +514,8 @@ ruling of 2026-12-03 that SP-1 reading (a) is complete.
 
 ## Not started
 
-- **Stack switching** (contract §7, the v2 rung).
+- **A public door to stack switching** (contract §7, the v2 rung). `v0.19.0` built the engine's half behind an
+  internal gate ([above](#behind-gatestack-switching-off-by-default-and-internal-only)); public reach is decided when a
+  consumer needs it.
 - **A compiler.** No rung of the ladder adds one.
 - **Production hardening against hostile modules** is a stated non-goal of contract v0.1 (§1.4).

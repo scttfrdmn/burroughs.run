@@ -4,8 +4,14 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.18.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. Between `v0.17.0` and `v0.18.0`, four non-test files in the
+*Written against `v0.19.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.18.0` and `v0.19.0`, no non-test file in the
+root package changed**, so the API on this page is `v0.18.0`'s. The one change an embedder runs is inside the
+interpreter: Wasm calls no longer recurse on the Go stack, since every Wasm frame is a record on its stack (ADR 0162).
+What a guest observes is unchanged. Measured on janus (x86-64; arm64 unmeasured), callbench's worst row is +0.27% per
+call and invokebench's `Empty` is +2.37%, about 12 ns an `Invoke`. `v0.19.0`'s stack switching is behind
+`gate:stack-switching`, which no `Config` field, `Feature` or environment variable reaches. Between `v0.17.0` and
+`v0.18.0`, four non-test files in the
 root package changed: `burroughs.go` (`Instance`'s `Close`, `Fault`, `Stop` and `Resume`, and six sentinels),
 `wasip1process.go`, which is new (`WASIP1Config.Start`, `WASIP1Process` and `ThreadID`), `wasi.go` (`Run`'s error
 classes, and its end on a thread's trap), and `component.go` (`Close` ending a call parked in a host wait). The
@@ -333,6 +339,9 @@ It matters when `BURROUGHS_THREADS=0` rolls that back: it admits shared memories
 (observed). `FeatureThreads`' doc comment says the same since `v0.13.0`.
 
 **There is no `Feature` for GC or exception handling.** Modules using them are `ErrGated` through every public path.
+**Nor is there one for stack switching**, whose gate `v0.19.0` added off and internal only (Scott's ruling 2 on
+[#1517](https://github.com/scttfrdmn/burroughs/issues/1517)): a core module using it is `ErrGated` (observed, at the
+site's fact pass for `v0.19.0`, through `burroughs run`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 

@@ -1,2 +1,2 @@
 $ burroughs version
-burroughs v0.18.0 — the machine Burroughs never built
+burroughs v0.19.0 — the machine Burroughs never built

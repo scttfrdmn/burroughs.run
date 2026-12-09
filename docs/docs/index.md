@@ -4,7 +4,7 @@ wip: true
 
 # Burroughs user documentation
 
-*Written against `v0.18.0` (tagged 2026-12-04). Every example program, expected output and CLI transcript on these
+*Written against `v0.19.0` (tagged 2026-12-09). Every example program, expected output and CLI transcript on these
 pages is included from this site's `examples/` directory, which the site's CI runs against the latest Burroughs
 release before anything publishes. A code block that is not run that way is labelled as a fragment.*
 
@@ -17,11 +17,11 @@ is how that is checked. Where a design choice has to favour one kind of guest, i
 The pipeline is decoder, then internal form, then validator, then interpreter. **There is no compiler**, and none is
 on the published roadmap.
 
-## Status at v0.18.0, in one screen
+## Status at v0.19.0, in one screen
 
 | Area | State |
 | --- | --- |
-| Core Wasm (MVP + Wasm 2.0 features) | Runs. The spec suite's core board has 0 failures (see [Conformance](concepts.md#conformance-the-spec-suite-board)). |
+| Core Wasm (MVP + Wasm 2.0 features) | Runs. The spec suite's core board has 0 failures (see [Conformance](concepts.md#conformance-the-spec-suite-board)). Since `v0.19.0` Wasm calls no longer recurse on the Go stack: every Wasm frame is a record on its stack (ADR 0162). That is on by default, and what a guest observes is unchanged. |
 | SIMD, relaxed SIMD | On by default. |
 | Extended constant expressions, tail calls, multi-memory, memory64 | On by default since `v0.12.0`, each with an environment rollback (`BURROUGHS_<GATE>=0`; see [Gates](concepts.md#gates)). |
 | Threads (shared memory, atomics, wait/notify) | On by default, on every platform (the release *claim* covers linux and darwin; the default itself does not check the OS). **A `wasip1` guest starts its own threads** through the `"burroughs" "spawn"` import ([#1122](https://github.com/scttfrdmn/burroughs/issues/1122)). Since `v0.15.0` a component can start its own too, but only behind the default-off `gate:cm-shared-memory` (below). **Since `v0.18.0` a host reaches the threads a `wasip1` guest starts** through `WASIP1Config.Start`'s handle: it joins, fault-checks, stops, resumes and closes them (ADR 0152). Core `Instantiate` starts no second thread; since `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150). Host-started threads and embedder host functions are not built. |
@@ -33,7 +33,7 @@ on the published roadmap.
 | WASI 0.3 across more than one thread | **Since `v0.15.0`, behind `gate:cm-shared-memory`, off by default** (`BURROUGHS_CM_SHARED_MEMORY=1`). With it on, a component's canonical memory may be shared (ADR 0129), its agents execute guest code at once, each a thread of its spawner's task (ADR 0130), and it starts them itself through the spawn door `burroughs:threads/spawn@0.1.0` (ADR 0131). **Burroughs-only:** the Canonical ABI requires an unshared canonical memory, so no other engine accepts such a component; with the gate off it is refused by name (exit 5). `v0.15.0`'s witness is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)). |
 | WASI 0.2 host for components | Partial: `wasi:cli` and `wasi:io` streams, part of each. Filesystem, clocks, random, sockets and http are absent: a WASI 0.2 component's `get-directories` answers an empty list, whatever it is granted. |
 | Platforms | 64-bit Linux and macOS are built and tested. Windows runs the tests in CI as a measurement, not a gate, and is unsupported. Since `v0.18.0` a linear memory reserves address space on Windows too, through `VirtualAlloc` (ADR 0153), so a shared memory is no longer capped at 128 pages there. |
-| Stack switching (contract §7) | Not started. |
+| Stack switching (contract §7) | **Since `v0.19.0`, v2's engine half, internal only.** The stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default and has no environment variable and no public `Feature` (Scott's ruling 2 on [#1517](https://github.com/scttfrdmn/burroughs/issues/1517)), so no public door reaches it. Its own suite is green on its lane, which is the gate's acceptance condition and not its flip. `v0.19.0`'s witness is C7 ([#1532](https://github.com/scttfrdmn/burroughs/issues/1532)), below. |
 
 Details and issue links are in [Known limits and status](limits-and-status.md).
 
@@ -78,8 +78,14 @@ lines, which are wasmtime 49.0.3's, and at the default ceiling one more, which r
 `v0.18.0`'s witness is C6 ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)), whose test is
 [`c6_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.18.0/c6_test.go): threads012, the fork-built Go program
 the v0.12.0 witness runs, through `WASIP1Config.Start`. It is stopped and resumed while `_start` is inside its first
-write, the threads it started are named, and it completes with stock Go's output. This site has no page on C2, C3,
-C4, C5 or C6 yet.
+write, the threads it started are named, and it completes with stock Go's output. `v0.19.0`'s witness is C7
+([#1532](https://github.com/scttfrdmn/burroughs/issues/1532)), whose test is
+[`internal/interp/release_v0190_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.19.0/internal/interp/release_v0190_test.go):
+one WAT guest with `gate:stack-switching` on, driven through the engine's internal API, since the gate is internal. It
+runs green threads through `switch`, a generator through `suspend` and `resume`, 5000 frames of recursion inside a
+continuation, a `resume_throw` caught inside the continuation, and a stop and resume of two agents, one of which
+resumes the other's continuation. Unlike C2 to C6, its guest is not built by the fork, and no public path runs it.
+This site has no page on C2, C3, C4, C5, C6 or C7 yet.
 
 ## How these docs are organised
 
@@ -100,7 +106,7 @@ C4, C5 or C6 yet.
 ## The examples
 
 Every example program lives in this site's repository under `examples/`. Each is its own Go module whose `go.mod`
-requires `github.com/scttfrdmn/burroughs v0.18.0` from the Go module proxy, with no local `replace`. Before the site
+requires `github.com/scttfrdmn/burroughs v0.19.0` from the Go module proxy, with no local `replace`. Before the site
 publishes, its CI (`scripts/run-examples.sh`) resolves the latest Burroughs release tag, points each example at it,
 runs it, and compares what it prints with the committed expected output; any difference fails the build. The
 component fixtures that tutorial 3 and the CLI transcripts use are fetched from the engine repository's
