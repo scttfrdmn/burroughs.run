@@ -22,8 +22,9 @@ discharged at `v0.4.0`.
 **`v0.18.0` discharged v1's closing conditions**: the issues they named are closed, milestone 3 (`v1 threads +
 safepoints`) is closed, and C6 is green on the Linux, macOS and Windows lanes. That release did not move the phase
 line; Scott's word did. `1.0.0` is reserved: closing v1 is a `0.x` release, and `v1.0.0` waits
-for Scott's separate word (ADR 0004, amended). Releases map minors to milestones, so a version number says which
-conformance milestone was reached.
+for Scott's separate word (ADR 0004, amended). A minor carries no milestone claim of its own: ADR 0004's
+2026-08-28 amendment decoupled the digit from the milestone mapping, so what a release claims is written in its own
+changelog block.
 
 ## What works
 

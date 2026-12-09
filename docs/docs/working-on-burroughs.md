@@ -69,8 +69,9 @@ distinctions between them are the point (decision 0010):
 - **unsupported:** the harness cannot ask, because no command kind recognizes the form. This bound is zero too. A
   zero here is a fact about the harness's vocabulary, not an engine milestone.
 
-`make conformance` runs two lanes: the default gate set, and an all-gates-on lane where the `gated` count must be
-zero. It refuses to run without the vendored suite, because a suite that skips passes by asking nothing.
+`make conformance` runs the spec and binary packages' tests over the vendored suite. They read the default board,
+each default-off gate on its own lane, the threads and stack-switching lanes, and an all-gates-on lane where the
+`gated` count must be zero. It refuses to run without the vendored suite, because a suite that skips passes by asking nothing.
 
 ## Shared lab hardware
 

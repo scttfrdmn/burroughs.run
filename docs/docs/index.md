@@ -84,7 +84,7 @@ write, the threads it started are named, and it completes with stock Go's output
 one WAT guest with `gate:stack-switching` on, driven through the engine's internal API, since the gate is internal. It
 runs green threads through `switch`, a generator through `suspend` and `resume`, 5000 frames of recursion inside a
 continuation, a `resume_throw` caught inside the continuation, and a stop and resume of two agents, one of which
-resumes the other's continuation. Unlike C2 to C6, its guest is not built by the fork, and no public path runs it.
+resumes the other's continuation. No public path runs it.
 This site has no page on C2, C3, C4, C5, C6 or C7 yet.
 
 ## How these docs are organised
