@@ -96,8 +96,8 @@ As of `v0.20.0` (the release quoted below, when this page was last re-read):
 - **Not yet:** stack switching on the component path, which refuses its capability by name
   ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)), and GC and exception handling as capabilities of
   their own: both stay gated off, and a `wasip1` guest reaches them only with stack switching (see the phase, below).
-  A WASI 0.2 component is still granted
-  no directory, and gets no clocks, random, sockets or http. Linux and macOS (64-bit) are built and tested; Windows
+  A WASI 0.2 component is still granted no directory, and gets no clocks, random, sockets or http. Linux and macOS
+  (64-bit) are built and tested; Windows
   runs the tests in a separate CI workflow as a measurement, not a gate, and is unsupported. Since `v0.18.0` a linear
   memory reserves address space on Windows too.
 - **The phase.** Burroughs is in v2, stack switching, since Scott moved the phase line on 2026-12-04, after

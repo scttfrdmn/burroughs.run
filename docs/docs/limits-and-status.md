@@ -557,8 +557,8 @@ complete.
 
 ## Not started
 
-- **Stack switching on the component path** (contract §7, the v2 rung). `v0.20.0` opened the gate to a `wasip1`
-  guest only; the component path refuses the capability until ADR 0164 (f)'s question is answered
+- **Stack switching on the component path** (contract §7, the v2 rung). Since `v0.20.0` a `wasip1` guest reaches the
+  gate, which stays off by default; the component path refuses the capability until ADR 0164 (f)'s question is answered
   ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592),
   [above](#behind-gatestack-switching-off-by-default)).
 - **A compiler.** No rung of the ladder adds one.
