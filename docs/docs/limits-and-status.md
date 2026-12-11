@@ -450,7 +450,10 @@ complete.
   name (#1592), the core path takes no `Feature`, and the gate has no environment variable. The walk (§7 S-3) has no
   public surface.
 - **GC and exception handling have no capability of their own.** Through the public API they open only with stack
-  switching, for a `wasip1` guest that names `FeatureStackSwitching`, and every other path refuses them as `ErrGated`.
+  switching, for a `wasip1` guest that names `FeatureStackSwitching`. Every other path refuses them: the core and
+  `wasip1` paths as `ErrGated`, and the component path unclassified, as it refuses any gate-off proposal in a core
+  module (CLI exit 1 rather than 6, observed at `v0.20.0`;
+  [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)).
   The `Feature`s are `threads` and `stack-switching`. (The four Wasm 3.0 proposals that flipped in `v0.12.0` are on by
   default, and can only be turned *off*, by their environment rollbacks.)
 - **Core calls cannot be cancelled.** `Instance.Call` takes no `context`. Since `v0.18.0` a call in flight can be

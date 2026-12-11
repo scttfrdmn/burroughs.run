@@ -79,7 +79,9 @@ set is unchanged. `v0.19.0` flipped none either: it added `gate:stack-switching`
 `v0.17.0` or `v0.16.0` flip one.
 
 A module using a default-off proposal is not broken, and Burroughs does not call it broken: it is refused as
-`ErrGated` (CLI exit 6), naming the proposal. The repository's conformance harness runs an "all gates on" lane in
+`ErrGated` (CLI exit 6), naming the proposal. **Not yet inside a component:** there, a core module using one is
+refused unclassified, matching none of the sentinels, and the CLI exits 1 (observed at `v0.20.0` with a GC type;
+[#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). The repository's conformance harness runs an "all gates on" lane in
 which no vector is left gated. It also runs a per-gate lane for each default-off gate, which is what each flip's
 forecast is registered against. `v0.12.0`'s four flips each moved the core board by exactly their own lane's
 reading, with no new failures, on both architectures. `gate:stack-switching`'s lane, since `v0.19.0`, is off the

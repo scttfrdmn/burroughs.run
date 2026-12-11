@@ -362,7 +362,9 @@ all of GC's region, and #1138's stop latency for a large `array.new*` applies to
   published.
 
 **There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
-`FeatureStackSwitching`, modules using them are `ErrGated` through every public path. **The core path takes no
+`FeatureStackSwitching`, a module using them is refused: as `ErrGated` on the core and `wasip1` paths, and
+unclassified inside a component, where the error matches none of the sentinels (observed at `v0.20.0` with a GC
+type; [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
 `Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.20.0` through `burroughs
 run`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
