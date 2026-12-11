@@ -52,9 +52,11 @@ Notes on each line:
 
 - **Malformed and invalid** carry the spec's own text, so you can match on `type mismatch` without Burroughs
   restating the spec's rules.
-- **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The public
-  API cannot turn GC or exception handling on.** Both are off by default and no `Feature` reaches them, so through
-  the public API this result is still final in `v0.19.0`. (Until `v0.12.0` this tutorial used a memory64 module and a
+- **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The core
+  path cannot turn GC or exception handling on.** Both are off by default, `Config` has no `Features`, and neither
+  proposal has a `Feature` of its own, so through `Instantiate` this result is still final in `v0.20.0`. Since
+  `v0.20.0` a `wasip1` guest gets both, only with stack switching, by naming `FeatureStackSwitching` (ADR 0166).
+  (Until `v0.12.0` this tutorial used a memory64 module and a
   tail-call module here. Both proposals are on by default now, so those modules are admitted, and the two that
   stay off took their place.)
 - **Unlinkable**: the core `Instantiate` path has no way to supply imports, so the module is refused when it loads,

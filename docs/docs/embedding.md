@@ -4,13 +4,15 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.19.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.18.0` and `v0.19.0`, no non-test file in the
-root package changed**, so the API on this page is `v0.18.0`'s. The one change an embedder runs is inside the
-interpreter: Wasm calls no longer recurse on the Go stack, since every Wasm frame is a record on its stack (ADR 0162).
-What a guest observes is unchanged. Measured on janus (x86-64; arm64 unmeasured), callbench's worst row is +0.27% per
-call and invokebench's `Empty` is +2.37%, about 12 ns an `Invoke`. `v0.19.0`'s stack switching is behind
-`gate:stack-switching`, which no `Config` field, `Feature` or environment variable reaches. Between `v0.17.0` and
+*Written against `v0.20.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.19.0` and `v0.20.0`, two non-test files in the
+root package changed:** `component.go`, which adds `FeatureStackSwitching` and refuses it on the component path, and
+`wasi.go`, whose `Features` doc names it (ADR 0166; [below](#feature)). It is the only exported identifier the release
+adds, and it is opt-in: the default feature set is unchanged. **Between `v0.18.0` and `v0.19.0`, no non-test file in
+the root package changed.** The one change an embedder runs there is inside the interpreter: Wasm calls no longer
+recurse on the Go stack, since every Wasm frame is a record on its stack (ADR 0162). What a guest observes is
+unchanged. Measured on janus (x86-64; arm64 unmeasured), callbench's worst row is +0.27% per call and invokebench's
+`Empty` is +2.37%, about 12 ns an `Invoke`. Between `v0.17.0` and
 `v0.18.0`, four non-test files in the
 root package changed: `burroughs.go` (`Instance`'s `Close`, `Fault`, `Stop` and `Resume`, and six sentinels),
 `wasip1process.go`, which is new (`WASIP1Config.Start`, `WASIP1Process` and `ThreadID`), `wasi.go` (`Run`'s error
@@ -327,21 +329,42 @@ both, so an embedder can join and end the threads a guest starts but cannot star
 ``` { .go .fragment }
 type Feature string
 const FeatureThreads Feature = "threads"
+const FeatureStackSwitching Feature = "stack-switching" // since v0.20.0; WASIP1Config only
 ```
 
 `Feature` is how you tell the engine what your artifact needs. It is accepted by `WASIP1Config` and
-`ComponentConfig`, and not by `Config`. The only defined value is `FeatureThreads`. **An unrecognized name is
-refused as `ErrUnsupported`** (`unknown feature "gc"; this build recognizes "threads"`). Supplying a feature does
-not flip any gate's default.
+`ComponentConfig`, and not by `Config`. Two values are defined: `FeatureThreads`, and since `v0.20.0`
+`FeatureStackSwitching`. **An unrecognized name is refused as `ErrUnsupported`** (`unknown feature "gc"; this build
+recognizes "threads", "stack-switching"`, observed). **So is a recognized name the path does not accept**, naming
+the path that does. Supplying a feature does not flip any gate's default.
 
 `FeatureThreads` is redundant while `gate:threads` is on by default, which it has been since ADR 0106 (released in `v0.10.0`; the claim covers linux and darwin).
 It matters when `BURROUGHS_THREADS=0` rolls that back: it admits shared memories and atomics again for that guest
 (observed). `FeatureThreads`' doc comment says the same since `v0.13.0`.
 
-**There is no `Feature` for GC or exception handling.** Modules using them are `ErrGated` through every public path.
-**Nor is there one for stack switching**, whose gate `v0.19.0` added off and internal only (Scott's ruling 2 on
-[#1517](https://github.com/scttfrdmn/burroughs/issues/1517)): a core module using it is `ErrGated` (observed, at the
-site's fact pass for `v0.19.0`, through `burroughs run`).
+**`FeatureStackSwitching`** (since `v0.20.0`, ADR 0166) enables the stack-switching proposal for a `wasip1` guest,
+through `WASIP1Config.Run`, `Start` and `IsCommand`, together with the two proposals a stack-switching module cannot
+be written without: **GC**, for the reference types every continuation's type is spelled in, and **exception
+handling**, for the tags that `suspend`, `switch` and every handler clause name. GC is one gate, so such a guest gets
+all of GC's region, and #1138's stop latency for a large `array.new*` applies to it.
+
+- **It is `wasip1` only.** `ComponentConfig.Run` and `LoadComponent` refuse it by name as `ErrUnsupported`, until
+  ADR 0164 (f)'s question, whether an async lower's later realloc can run on a continuation's fiber, is answered
+  ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)). Observed through `burroughs run`: *"feature
+  "stack-switching" is accepted on the wasip1 path only; the component path refuses it until an async lower's later
+  realloc is answered (ADR 0166, ADR 0164 (f))"*.
+- **It is not a flip.** `gate:stack-switching`, `gate:gc` and `gate:exception-handling` stay off by default, and no
+  environment variable reaches the first. Without the capability, a `wasip1` command that declares a `cont` type is
+  `ErrGated`, and with it the same command runs (observed through `burroughs run`: exit 6, then 0).
+- **Its witness** is C8 ([#1579](https://github.com/scttfrdmn/burroughs/issues/1579)): a Go program built by the
+  Phase 4 fork under `burroughsswitch`, run through `Run` with the capability, parks its goroutines through `switch`
+  across agents and prints stock Go's stdout byte for byte; without the capability it is `ErrGated`. The fork is not
+  published.
+
+**There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
+`FeatureStackSwitching`, modules using them are `ErrGated` through every public path. **The core path takes no
+`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.20.0` through `burroughs
+run`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 
@@ -680,7 +703,7 @@ Every sentinel is matched with `errors.Is`. The wrapped message carries the deta
 | `ErrDeclined` | validator has no rule yet for a construct | load, `Strict` only (`Instance.Decline` otherwise) |
 | `ErrGated` | well-formed, uses a proposal whose gate is off | load |
 | `ErrUnlinkable` | an import nothing supplies | load (core path) |
-| `ErrUnsupported` | the engine does not implement this, or an unknown `Feature`, or a component kind or form not modelled | load or point of use |
+| `ErrUnsupported` | the engine does not implement this, or an unknown `Feature`, or a `Feature` the path does not accept (since `v0.20.0`, `FeatureStackSwitching` on a component), or a component kind or form not modelled | load or point of use |
 | `ErrCancelled` | a `Component.Call` whose context was cancelled, after the task ended | component call |
 | `ErrComponentClosed` | a `Component.Call` after `Close` | component call |
 | `ErrInstanceLocked` | a `Component.Call` after an earlier trap. Wraps that `*Trap`. | component call |

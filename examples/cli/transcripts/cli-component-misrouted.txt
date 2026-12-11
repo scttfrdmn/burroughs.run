@@ -7,5 +7,5 @@ $ burroughs run --env GREETING=hi testdata/p3hello.wasm
 burroughs: a component takes no --env: this build's component host serves an empty environment
 [exit 2]
 $ burroughs run --features=gc embed-core/calc.wasm add i32:1 i32:2
-burroughs: feature not implemented in this phase: unknown feature "gc"; this build recognizes "threads"
+burroughs: feature not implemented in this phase: unknown feature "gc"; this build recognizes "threads", "stack-switching"
 [exit 5]

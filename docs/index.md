@@ -45,7 +45,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.19.0` (the release quoted below, when this page was last re-read):
+As of `v0.20.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -93,20 +93,25 @@ As of `v0.19.0` (the release quoted below, when this page was last re-read):
   GOMAXPROCS 4, built by the Phase 4 fork, runs on four agents at once under `burroughs run`, and its output and its
   `net/http` server's answers match stock Go's byte for byte. Such a component is **Burroughs-only**: the Canonical
   ABI requires an unshared canonical memory, so no other engine accepts it.
-- **Not yet:** stack switching through any public door (its engine half runs behind an internal gate; see the phase,
-  below), and two proposals that stay gated off (GC and exception handling). A WASI 0.2 component is still granted
+- **Not yet:** stack switching on the component path, which refuses its capability by name
+  ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)), and GC and exception handling as capabilities of
+  their own: both stay gated off, and a `wasip1` guest reaches them only with stack switching (see the phase, below).
+  A WASI 0.2 component is still granted
   no directory, and gets no clocks, random, sockets or http. Linux and macOS (64-bit) are built and tested; Windows
   runs the tests in a separate CI workflow as a measurement, not a gate, and is unsupported. Since `v0.18.0` a linear
   memory reserves address space on Windows too.
 - **The phase.** Burroughs is in v2, stack switching, since Scott moved the phase line on 2026-12-04, after
-  `v0.18.0` discharged the threads phase's (v1's) closing conditions. **`v0.19.0` is v2's engine half:** the
+  `v0.18.0` discharged the threads phase's (v1's) closing conditions. **`v0.19.0` was v2's engine half:** the
   stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, and its own suite
-  is green on its lane. The gate is off by default and internal only, with no environment variable and no public
-  `Feature`, so no public door reaches a continuation. To make one capturable, Wasm calls stopped recursing on the Go
-  stack (ADR 0162). That is on by default, and it is the one change an embedder runs; what a guest observes is
-  unchanged. `v0.19.0`'s witness is C7 ([#1532](https://github.com/scttfrdmn/burroughs/issues/1532)), one WAT guest
-  driven through the engine's internal API. The phase line stays at v2: what reach a consumer needs, and the Phase 4
-  fork's half, are the next v2 milestone's.
+  is green on its lane. To make a continuation capturable, Wasm calls stopped recursing on the Go stack (ADR 0162),
+  which is on by default; what a guest observes is unchanged. **`v0.20.0` is v2's consumer:** a `wasip1` guest
+  reaches the proposal by naming one capability, `FeatureStackSwitching` (`burroughs run --features=stack-switching`),
+  which opens GC and exception handling with it for that guest's decode (ADR 0166). That is an opt-in, not a flip:
+  all three gates stay off by default. `v0.20.0`'s witness is C8 ([#1579](https://github.com/scttfrdmn/burroughs/issues/1579)):
+  a Go program built by the Phase 4 fork under `burroughsswitch` runs through `WASIP1Config.Run` with the capability,
+  parks its goroutines through `switch` across agents, and prints stock Go's stdout byte for byte (ADR 0167). The
+  phase line stays at v2: v2's closing conditions are read on
+  [#1570](https://github.com/scttfrdmn/burroughs/issues/1570), and the line moves on Scott's word.
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 

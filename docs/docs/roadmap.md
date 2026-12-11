@@ -6,7 +6,7 @@ wip: true
 
 ***Subject to change**. This page states only what is decided or scheduled, without dates.
 The authority is the GitHub tracker: milestones are the phase ladder, and an issue joins a milestone when it is
-scheduled, not when it is filed. Read on 2026-12-09, after `v0.19.0`.*
+scheduled, not when it is filed. Read on 2026-12-11, after `v0.20.0`.*
 
 ## The phase ladder
 
@@ -16,23 +16,66 @@ The project moves through a sequence of artifacts. Each rung corresponds to sect
 | --- | --- | --- | --- |
 | **v0**: interpreter | — | decoder, internal form, validator, interpreter; the MVP core suite green; every Wasm 3.0 gate present with its default a recorded decision | **done**, at `v0.4.0` |
 | **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **done**, closed with `v0.18.0`. Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`. Since `v0.18.0` a host joins, fault-checks, stops, resumes and closes the threads a `wasip1` guest starts, and a core `Instance` has the same lifecycle; host-started threads and embedder host functions are not built, by Scott's ruling on #657. **`v0.18.0` discharged its closing conditions**, and its milestone, `v1 threads + safepoints`, is closed. |
-| **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | **current phase**, since 2026-12-04 on Scott's word. **Its engine half is built, internal only, in `v0.19.0`**: the stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default and has no public door, and its own suite is green on its lane. Contract §7 S-1, S-2 and S-3 are witnessed behind the gate, and §10.5 is resolved (ADR 0165). Wasm calls no longer recurse on the Go stack (ADR 0162), which is on by default. What reach a consumer needs, and the Phase 4 fork's half, are the next v2 milestone's, which no plan schedules yet. |
+| **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | **current phase**, since 2026-12-04 on Scott's word. **Its engine half is built in `v0.19.0`**: the stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default, and its own suite is green on its lane. Contract §7 S-1, S-2 and S-3 are witnessed behind the gate, and §10.5 is resolved (ADR 0165). Wasm calls no longer recurse on the Go stack (ADR 0162), which is on by default. **Its consumer is reached in `v0.20.0`**: a `wasip1` guest reaches the gate by naming `FeatureStackSwitching` (ADR 0166), and Go programs built by the Phase 4 fork under `burroughsswitch` park their goroutines through `switch` on that path, across agents (ADR 0167). No gate flips. v2's closing conditions are read against main on [#1570](https://github.com/scttfrdmn/burroughs/issues/1570), and the phase line moves on Scott's word. |
 | **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | the component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. Since `v0.18.0`, contract §10.4 is resolved: H-3's guest-visible cancel, its MAY, is the Component Model's own `subtask.cancel`, which the contract calls v3's. |
 
 Engine releases are `0.x` minors, each mapped to a milestone. `1.0.0` is reserved and is not on this page.
 
 ## Next: not yet planned
 
-No milestone after `v0.19.0` exists on the tracker. `v0.19.0` was cut on 2026-12-09
-([#1564](https://github.com/scttfrdmn/burroughs/issues/1564)), and its plan
-([#1517](https://github.com/scttfrdmn/burroughs/issues/1517)) is shut. Its
-[milestone](https://github.com/scttfrdmn/burroughs/milestone/18) closes with the release issue once this site serves
-the release. This page will name the next milestone when one is scheduled. Stack switching's public reach, the Phase
-4 fork's half of v2, and a compiler are on no release milestone. The fork's half has had a read-only recon,
-G1 ([#1533](https://github.com/scttfrdmn/burroughs/issues/1533)), as input to the next v2 milestone's plan. The
+No milestone after `v0.20.0` exists on the tracker. `v0.20.0` was cut on 2026-12-11
+([#1593](https://github.com/scttfrdmn/burroughs/issues/1593)). Its plan,
+[#1570](https://github.com/scttfrdmn/burroughs/issues/1570), carries the reading of v2's closing conditions against
+main, for Scott's word on the phase line. This page will name the next milestone when one is scheduled. Milestone 4
+(`v2 stack switching`) holds three open issues, each carried with its trigger: the component path's refusal of
+`FeatureStackSwitching` ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)) and the walk's two limits
+([#1559](https://github.com/scttfrdmn/burroughs/issues/1559) and
+[#1563](https://github.com/scttfrdmn/burroughs/issues/1563)). A compiler is on no release milestone. The
 rulings of 2026-11-24 on `v0.16.0`'s plan stand: CM 0.3.1 is deferred *"to its own milestone once a Go guest needs
 one of its features"*, and whether `gate:cm-shared-memory` ever defaults on is left open, so until Scott decides, no
 flip is proposed.
+
+## Done in v0.20.0: v2's consumer
+
+`v0.20.0` (2026-12-11) gives v2 its consumer, on the plan [#1570](https://github.com/scttfrdmn/burroughs/issues/1570)
+and Scott's three answers there: a `wasip1` guest reaches the stack-switching proposal by naming one capability, and
+Go programs built by the Phase 4 fork park their goroutines through `switch` on that path, across agents. No gate
+flips.
+
+- **`FeatureStackSwitching`** (A2, [#1572](https://github.com/scttfrdmn/burroughs/issues/1572), ADR 0166):
+  `WASIP1Config.Run`, `Start` and `IsCommand` accept it, and so does `burroughs run --features=stack-switching`. It
+  opens stack switching, GC and exception handling for that guest's decode, because a stack-switching module needs
+  GC's reference types and exception handling's tags. `ComponentConfig.Run` and `LoadComponent` refuse it by name as
+  `ErrUnsupported` ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)).
+- **A cross-agent switch** (E4, [#1573](https://github.com/scttfrdmn/burroughs/issues/1573)): a `switch` to a
+  continuation another agent suspended sees that agent's writes, and a racing second `switch` traps. That is the
+  engine's half of goroutine migration, and it needed no engine change. Its litmus case was registered before its
+  witness.
+- **The fork's goroutine switch** (D7, [#1575](https://github.com/scttfrdmn/burroughs/issues/1575), ADR 0167): under
+  GOEXPERIMENT `burroughsswitch`, `mcall` switches to its M's `g0`, and `gogo` switches to a goroutine parked at its
+  natural point. A redirected gobuf keeps today's unwind, and `callerSave` is kept, so Go's GC needs nothing from §7
+  S-3's walk. The fork's goroutines migrate across agents through `switch` (K2,
+  [#1577](https://github.com/scttfrdmn/burroughs/issues/1577)).
+- **§7 S-1 and S-2 at a goroutine's scale** (S5, [#1574](https://github.com/scttfrdmn/burroughs/issues/1574)): 1000
+  and 10000 live suspended continuations. A parked continuation is 6.53 KiB at depth 1 and 22.0 KiB at depth 32, flat
+  in their number.
+- **The thesis A/B** (M1, [#1578](https://github.com/scttfrdmn/burroughs/issues/1578)): a goroutine that wakes and
+  parks again at one depth is flat in depth both through `switch` and through today's unwind and rebuild. One that
+  descends, parks and returns crosses over, as forecast: through `switch` it takes 0.932 of the unwind's time at depth
+  100 and 0.751 at 1000. One clause broke by 0.6%: the unwind's per-frame slope is 1.491× the switch's, against 1.5×.
+  A park through `switch` adds nothing per frame, and the term is the switch arm's call
+  ([#1589](https://github.com/scttfrdmn/burroughs/issues/1589)).
+- **The milestone's outcome witness is C8** ([#1579](https://github.com/scttfrdmn/burroughs/issues/1579)): a Go program
+  built by the fork (which is not published), committed with its `PROVENANCE`, runs through `WASIP1Config.Run` with
+  `FeatureStackSwitching`. At `GOMAXPROCS=4` it prints stock Go's stdout byte for byte, and the engine counts switches
+  to a continuation another agent suspended. Built under `burroughsswitch` alone, on one agent, it prints stock Go's
+  stdout and counts none. Without the capability it is `ErrGated`.
+
+The public API it adds is `FeatureStackSwitching`, and `stack-switching` as a name `burroughs run --features`
+accepts. The default feature set is unchanged, and by default nothing changes but the toolchain pin, which moves to
+go1.26.12 for three `net/http` advisories ([#1585](https://github.com/scttfrdmn/burroughs/issues/1585)). Its known
+limits, among them those behind the gate, are on [Known limits and status](limits-and-status.md). Every figure it
+measured was taken on janus (x86-64), and arm64 is unmeasured.
 
 ## Done in v0.19.0: v2's engine half
 
@@ -45,7 +88,8 @@ a WAT guest as the release witness, and the gate internal only. No gate flips.
   [#1520](https://github.com/scttfrdmn/burroughs/issues/1520)): every Wasm frame is a record on its stack, and Wasm
   calls no longer recurse on the Go stack. It is on by default, and what a guest observes is unchanged.
 - **`gate:stack-switching`** (D1, [#1525](https://github.com/scttfrdmn/burroughs/issues/1525), ADR 0163): the proposal
-  decodes, validates and reads as text, off by default and internal only. Its lane runs the proposal's own four files
+  decodes, validates and reads as text, off by default and, until `v0.20.0`, internal only. Its lane runs the
+  proposal's own four files
   at a third pinned reference, off the board (H1, [#1518](https://github.com/scttfrdmn/burroughs/issues/1518)).
 - **The continuations** (E1 to E3, [#1526](https://github.com/scttfrdmn/burroughs/issues/1526) to
   [#1528](https://github.com/scttfrdmn/burroughs/issues/1528), ADR 0164): the interpreter runs all seven of the
@@ -64,8 +108,9 @@ a WAT guest as the release witness, and the gate internal only. No gate flips.
   `suspend` and `resume`, 5000 frames of recursion inside a continuation, a `resume_throw` caught inside the
   continuation, and a stop and resume of two agents, one of which resumes the other's continuation.
 
-It adds no public API: no file in the root package changed but a test, and the gate has no environment variable and
-no public `Feature`. Public reach is decided when a consumer, the fork, needs it (ruling 2). Its known limits, among
+It adds no public API: no file in the root package changed but a test, and the gate had no environment variable and
+no public `Feature`. Public reach was to be decided when a consumer, the fork, needed it (ruling 2), and `v0.20.0`
+decided it (above). Its known limits, among
 them those behind the gate, are on [Known limits and status](limits-and-status.md). Every figure it measured was taken
 on janus (x86-64), and arm64 is unmeasured.
 
@@ -229,8 +274,9 @@ Go API) are not built.
 ## Default-off gate flips
 
 **Three proposals stay gated off by default: GC, exception handling and, since `v0.19.0`, stack switching.** GC and
-exception handling each have open work (#95; #172, #262). Stack switching's gate is internal only, and its own suite
-is green on its lane, which is its acceptance condition and not its flip. The
+exception handling each have open work (#95; #172, #262). Stack switching's own suite is green on its lane, which is
+its acceptance condition and not its flip, and since `v0.20.0` a `wasip1` guest opts into it, with GC and exception
+handling, through `FeatureStackSwitching`. The
 conformance harness runs a per-gate lane for each default-off gate, measuring what turning that gate on alone would
 change (stack switching's lane is off the board: the proposal's own four files, with GC and exception handling on
 beside it), and the forecasts for the six original flips are on [#1131](https://github.com/scttfrdmn/burroughs/issues/1131).
@@ -238,23 +284,26 @@ Four of the six flipped in `v0.12.0`, each its own stamped event with a stated r
 each listed in `CHANGELOG.md` under **Added** with its `gate:` name. **Of the 182 vectors that need two or more gates
 at once, none was answered by those four alone**: each also needs EH or GC.
 
-Turning a gate on by default and adding a public `Feature` to request it are separate things. No `Feature` is decided
-for GC or exception handling. For stack switching, Scott's ruling 2 on #1517 decided against an environment variable
-and a public `Feature` for `v0.19.0`, and public reach is decided when a consumer, the fork, needs it.
+Turning a gate on by default and adding a public `Feature` to request it are separate things, and `v0.20.0` did the
+second without the first: `FeatureStackSwitching` opens `gate:stack-switching`, `gate:gc` and
+`gate:exception-handling` for one `wasip1` guest's decode, and none of the three defaults on (ADR 0166). GC and
+exception handling have no `Feature` of their own: each is reachable only as that capability's side effect.
 
 ## Later
 
-- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.19.0` serves. What `v0.19.0` names as not yet
+- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.20.0` serves. What `v0.20.0` names as not yet
   reached includes a host-to-host stream copy, so a served response can be a body the host produced
   ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)). The Phase 4 fork's streaming and trailers, which
   `v0.16.0` named as not built, are built as its row F14, and `v0.17.0`'s C5 reads them. CM 0.3.1 is deferred
   (above). The contract's open component-model questions include §10.2 (implement the canonical ABI in-house, or
   interoperate with wasm-tools/jco) and §10.6 (`GOOS=wasip3` ABI negotiation: which clauses become reference host
   requirements in an eventual Go port proposal).
-- **The rest of stack switching** (v2): `v0.19.0` built the engine's half of contract §7 behind an internal gate
-  (above), and §10.5 is resolved. What reach a consumer needs, and the Phase 4 fork's half, are the next v2
-  milestone's, and neither is scheduled. (Named a `v0.17.0` candidate by ruling 1 on #1370, stack switching was left
-  out of `v0.17.0` by Scott's direction on #1422.)
+- **The rest of stack switching** (v2): `v0.19.0` built the engine's half of contract §7, §10.5 is resolved, and
+  `v0.20.0` gave it its consumer on the `wasip1` path (above). What milestone 4 carries open waits on a trigger: the
+  component path's refusal (#1592) on a component guest that needs the capability, and the walk's limits (#1559,
+  #1563) on Go's wasm backend no longer clobbering locals at calls, so that Go's GC needs the walk. Whether v2's
+  closing conditions hold is read on #1570, and the phase line moves on Scott's word. (Named a `v0.17.0` candidate by
+  ruling 1 on #1370, stack switching was left out of `v0.17.0` by Scott's direction on #1422.)
 - **More component value kinds**: the component value surface grows when a guest needs a kind (ADR 0085's
   guest-driven rule). No specific next kind is scheduled.
 - **Preview 1 retirement**: `WASIP1Config` is described as an on-ramp, to be retired once a Go toolchain that emits

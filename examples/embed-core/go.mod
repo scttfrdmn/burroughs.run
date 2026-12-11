@@ -2,4 +2,4 @@ module example.com/embedcore
 
 go 1.26
 
-require github.com/scttfrdmn/burroughs v0.19.0
+require github.com/scttfrdmn/burroughs v0.20.0

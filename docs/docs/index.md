@@ -4,7 +4,7 @@ wip: true
 
 # Burroughs user documentation
 
-*Written against `v0.19.0` (tagged 2026-12-09). Every example program, expected output and CLI transcript on these
+*Written against `v0.20.0` (tagged 2026-12-11). Every example program, expected output and CLI transcript on these
 pages is included from this site's `examples/` directory, which the site's CI runs against the latest Burroughs
 release before anything publishes. A code block that is not run that way is labelled as a fragment.*
 
@@ -17,7 +17,7 @@ is how that is checked. Where a design choice has to favour one kind of guest, i
 The pipeline is decoder, then internal form, then validator, then interpreter. **There is no compiler**, and none is
 on the published roadmap.
 
-## Status at v0.19.0, in one screen
+## Status at v0.20.0, in one screen
 
 | Area | State |
 | --- | --- |
@@ -25,15 +25,15 @@ on the published roadmap.
 | SIMD, relaxed SIMD | On by default. |
 | Extended constant expressions, tail calls, multi-memory, memory64 | On by default since `v0.12.0`, each with an environment rollback (`BURROUGHS_<GATE>=0`; see [Gates](concepts.md#gates)). |
 | Threads (shared memory, atomics, wait/notify) | On by default, on every platform (the release *claim* covers linux and darwin; the default itself does not check the OS). **A `wasip1` guest starts its own threads** through the `"burroughs" "spawn"` import ([#1122](https://github.com/scttfrdmn/burroughs/issues/1122)). Since `v0.15.0` a component can start its own too, but only behind the default-off `gate:cm-shared-memory` (below). **Since `v0.18.0` a host reaches the threads a `wasip1` guest starts** through `WASIP1Config.Start`'s handle: it joins, fault-checks, stops, resumes and closes them (ADR 0152). Core `Instantiate` starts no second thread; since `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150). Host-started threads and embedder host functions are not built. |
-| GC, exception handling | Gated **off**. The public API cannot turn them on. |
-| WASI preview 1 (`wasip1` commands) | Public path: `WASIP1Config.Run` and `burroughs run`, and since `v0.18.0` `WASIP1Config.Start`, which returns a `*WASIP1Process` with `Wait`, `Threads`, `Join`, `Fault`, `Stop`, `Resume` and `Close` (ADR 0152). Since `v0.18.0`, `Run` and `burroughs run` end on the first trap of a thread the guest started and return it as `ErrThreadFault` wrapping the `*Trap` (ADR 0156), `burroughs run` exits a preview-1 trap with 4 and a refused command with 3 ([#1475](https://github.com/scttfrdmn/burroughs/issues/1475)), and `Close` ends a thread parked in a host call that waits outside the engine (ADRs 0157 and 0158). `v0.18.0`'s witness is C6 ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)), below. |
+| GC, exception handling | Gated **off**, with no capability of their own. **Since `v0.20.0`** a `wasip1` guest that names `FeatureStackSwitching` gets both with stack switching, for that guest's decode (ADR 0166); GC is one gate, so such a guest gets all of GC's region. Nothing else turns them on. |
+| WASI preview 1 (`wasip1` commands) | Public path: `WASIP1Config.Run` and `burroughs run`, and since `v0.18.0` `WASIP1Config.Start`, which returns a `*WASIP1Process` with `Wait`, `Threads`, `Join`, `Fault`, `Stop`, `Resume` and `Close` (ADR 0152). Since `v0.18.0`, `Run` and `burroughs run` end on the first trap of a thread the guest started and return it as `ErrThreadFault` wrapping the `*Trap` (ADR 0156), `burroughs run` exits a preview-1 trap with 4 and a refused command with 3 ([#1475](https://github.com/scttfrdmn/burroughs/issues/1475)), and `Close` ends a thread parked in a host call that waits outside the engine (ADRs 0157 and 0158). `v0.18.0`'s witness is C6 ([#1479](https://github.com/scttfrdmn/burroughs/issues/1479)), below. Since `v0.20.0`, `Run`, `Start` and `IsCommand` accept `FeatureStackSwitching` (below). |
 | Component model, async ABI, component-model threads | On by default. Values that cross the boundary: `u32`, `string`, `list`, `record`. A component whose core module the spec rejects is refused at load (since `v0.13.0`), and so, since `v0.14.0`, is one whose canon options break the component model's validation rules ([#1314](https://github.com/scttfrdmn/burroughs/issues/1314)). |
 | WASI 0.3 host for components | **Since `v0.14.0`:** `wasi:cli` (stdin, stdout, stderr, environment, exit), `wasi:clocks`, `wasi:random`, `wait-for` and `wait-until`, `wasi:sockets` TCP, and name lookup. **Since `v0.16.0`:** `wasi:filesystem` (every `descriptor` method) beneath each granted directory, `wasi:http` outgoing and incoming, and UDP. Each grant denies by default: directories (`ComponentConfig.Preopens`; `burroughs run --dir`, read-only, and `--scratch`, writable), the network (`InheritNetwork`, which grants TCP and UDP, and `AllowNameLookup`; `--inherit-network` and `--allow-ip-name-lookup`), and outgoing HTTP (`AllowHTTP`; `--allow-http`). A component that imports `wasi:http` links and runs ungranted, and its `send` answers `HTTP-request-denied`. `v0.14.0`'s witness is C2 ([#1242](https://github.com/scttfrdmn/burroughs/issues/1242)): a `net/http` server built by the Phase 4 fork for `GOOS=wasip3`, run under `burroughs run --inherit-network`, serves a client outside the instance, and every response is byte-identical to what the same source built by stock Go serves, and to what wasmtime 49.0.3 serves. By default a component executes guest code on one agent at a time. |
 | Serving HTTP | **Since `v0.16.0`:** `burroughs serve` and `Component.Handler()` serve a component's `wasi:http/handler` export, by default each request on an instance of its own, as `wasmtime serve` does (ADR 0137). **Since `v0.17.0`:** every instance is walked from the component's one loaded form, which is decoded and validated once (ADR 0141), and `ComponentConfig.MaxInstanceTasks` (`burroughs serve --max-instance-tasks N`, default 1) lets one instance hold up to N requests, a request joining only while every task in it is parked; setting it above one asserts the guest supports concurrent tasks (ADR 0148). `v0.16.0`'s witness is C4 ([#1380](https://github.com/scttfrdmn/burroughs/issues/1380)): a Go `net/http` service built by the Phase 4 fork serves HTTP under `burroughs serve --dir`, reads its configuration from the preopened directory on every request, and makes outgoing requests, and its client's output matches stock Go's byte for byte. `v0.17.0`'s witness is C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)): a fork-built Go `net/http` service under `burroughs serve --max-instance-tasks 8` holds eight requests in one instance, streams a response, sends and reads trailers, and sees a departed client end its request context, and its client's output matches stock Go's byte for byte except on five lines, which match wasmtime 49.0.3's. |
 | WASI 0.3 across more than one thread | **Since `v0.15.0`, behind `gate:cm-shared-memory`, off by default** (`BURROUGHS_CM_SHARED_MEMORY=1`). With it on, a component's canonical memory may be shared (ADR 0129), its agents execute guest code at once, each a thread of its spawner's task (ADR 0130), and it starts them itself through the spawn door `burroughs:threads/spawn@0.1.0` (ADR 0131). **Burroughs-only:** the Canonical ABI requires an unshared canonical memory, so no other engine accepts such a component; with the gate off it is refused by name (exit 5). `v0.15.0`'s witness is C3 ([#1345](https://github.com/scttfrdmn/burroughs/issues/1345)). |
 | WASI 0.2 host for components | Partial: `wasi:cli` and `wasi:io` streams, part of each. Filesystem, clocks, random, sockets and http are absent: a WASI 0.2 component's `get-directories` answers an empty list, whatever it is granted. |
 | Platforms | 64-bit Linux and macOS are built and tested. Windows runs the tests in CI as a measurement, not a gate, and is unsupported. Since `v0.18.0` a linear memory reserves address space on Windows too, through `VirtualAlloc` (ADR 0153), so a shared memory is no longer capped at 128 pages there. |
-| Stack switching (contract §7) | **Since `v0.19.0`, v2's engine half, internal only.** The stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default and has no environment variable and no public `Feature` (Scott's ruling 2 on [#1517](https://github.com/scttfrdmn/burroughs/issues/1517)), so no public door reaches it. Its own suite is green on its lane, which is the gate's acceptance condition and not its flip. `v0.19.0`'s witness is C7 ([#1532](https://github.com/scttfrdmn/burroughs/issues/1532)), below. |
+| Stack switching (contract §7) | **Since `v0.19.0`, v2's engine half; since `v0.20.0`, reachable on the `wasip1` path.** The stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default and has no environment variable. Its own suite is green on its lane, which is the gate's acceptance condition and not its flip. A `wasip1` guest reaches it by naming one capability, `FeatureStackSwitching`, through `WASIP1Config.Run`, `Start` and `IsCommand` or `burroughs run --features=stack-switching`, which opens GC and exception handling with it for that guest's decode (ADR 0166). That is an opt-in, not a flip. The component path refuses the capability by name as `ErrUnsupported` ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)). `v0.20.0`'s witness is C8 ([#1579](https://github.com/scttfrdmn/burroughs/issues/1579)), below. |
 
 Details and issue links are in [Known limits and status](limits-and-status.md).
 
@@ -49,7 +49,8 @@ test it:
   component, through Burroughs' component spawn door. For `v0.16.0` its `wasip3` port gained `os` file operations
   over `wasi:filesystem`, an `http.RoundTripper` over `wasi:http`'s `send`, UDP, and the first slice of a reactor
   that exports `handle`. For `v0.17.0` that reactor gained streamed bodies, trailers both ways, the transmission
-  future and cancel (its row F14), and N tasks on one instance (F15). The fork is not published;
+  future and cancel (its row F14), and N tasks on one instance (F15). For `v0.20.0`, under GOEXPERIMENT
+  `burroughsswitch`, its goroutines park through stack switching (ADR 0167). The fork is not published;
 - **the Go-runtime torture suite** ([#406](https://github.com/scttfrdmn/burroughs/issues/406)): Go programs built with
   the fork, each of whose observable results must match the same program built with stock Go.
 
@@ -81,11 +82,18 @@ the v0.12.0 witness runs, through `WASIP1Config.Start`. It is stopped and resume
 write, the threads it started are named, and it completes with stock Go's output. `v0.19.0`'s witness is C7
 ([#1532](https://github.com/scttfrdmn/burroughs/issues/1532)), whose test is
 [`internal/interp/release_v0190_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.19.0/internal/interp/release_v0190_test.go):
-one WAT guest with `gate:stack-switching` on, driven through the engine's internal API, since the gate is internal. It
-runs green threads through `switch`, a generator through `suspend` and `resume`, 5000 frames of recursion inside a
-continuation, a `resume_throw` caught inside the continuation, and a stop and resume of two agents, one of which
-resumes the other's continuation. No public path runs it.
-This site has no page on C2, C3, C4, C5, C6 or C7 yet.
+one WAT guest with `gate:stack-switching` on, driven through the engine's internal API, since at `v0.19.0` the gate
+was internal. It runs green threads through `switch`, a generator through `suspend` and `resume`, 5000 frames of
+recursion inside a continuation, a `resume_throw` caught inside the continuation, and a stop and resume of two agents,
+one of which resumes the other's continuation. `v0.20.0`'s witness is C8
+([#1579](https://github.com/scttfrdmn/burroughs/issues/1579)), whose test is
+[`forkgoswitch_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.20.0/forkgoswitch_test.go): a Go program
+built by the fork, committed under `internal/wasi/testdata/goswitch020/` with its `PROVENANCE`, run through the public
+`WASIP1Config.Run` with `FeatureStackSwitching`. Built under `burroughsspawn` and `burroughsswitch`, at
+`GOMAXPROCS=4`, it prints stock Go's stdout byte for byte, and the engine counts switches to a continuation another
+agent suspended. Built under `burroughsswitch` alone, on one agent, it prints stock Go's stdout and counts none.
+Without the capability it is `ErrGated`.
+This site has no page on C2, C3, C4, C5, C6, C7 or C8 yet.
 
 ## How these docs are organised
 
@@ -106,7 +114,7 @@ This site has no page on C2, C3, C4, C5, C6 or C7 yet.
 ## The examples
 
 Every example program lives in this site's repository under `examples/`. Each is its own Go module whose `go.mod`
-requires `github.com/scttfrdmn/burroughs v0.19.0` from the Go module proxy, with no local `replace`. Before the site
+requires `github.com/scttfrdmn/burroughs v0.20.0` from the Go module proxy, with no local `replace`. Before the site
 publishes, its CI (`scripts/run-examples.sh`) resolves the latest Burroughs release tag, points each example at it,
 runs it, and compares what it prints with the committed expected output; any difference fails the build. The
 component fixtures that tutorial 3 and the CLI transcripts use are fetched from the engine repository's

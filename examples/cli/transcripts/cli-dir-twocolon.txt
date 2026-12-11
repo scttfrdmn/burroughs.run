@@ -35,7 +35,7 @@ Values are typed: i32:42  i64:-1  f32:nan  f64:inf  v128:0x0:0x0  extern:3  null
   -env value
     	pass NAME[=VALUE] into the guest's environment (repeatable). NOTHING is passed unless named (#830); a bare NAME is refused when unset in this environment
   -features value
-    	proposal capabilities the guest requires, comma-separated (repeatable); currently: threads. An unrecognized name is refused (ADR 0088)
+    	proposal capabilities the guest requires, comma-separated (repeatable); currently: threads, stack-switching. An unrecognized name is refused (ADR 0088)
   -inherit-network
     	grant a component wasi:sockets TCP and UDP to any address, as wasmtime's -S inherit-network does. Without it a component's sockets are denied (ADR 0123, ADR 0140); a wasip1 command or a core module refuses the flag
   -scratch value
