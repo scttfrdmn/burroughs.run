@@ -182,7 +182,7 @@ every instance walked from that loaded form, 0142 to 0147 for `v0.17.0`'s valida
 served instance's ceiling of tasks, 0149 for draining an unread request body, 0150 for a core `Instance`'s
 lifecycle, 0151 for a spawn that waits out a stop, 0152 for the `wasip1` handle, 0153 for Windows' reservation, 0154
 for SP-3, 0155 for a host call's memory access during a stop, 0156 for `Run` ending on a thread's trap, 0157 to 0159
-for `Close` ending a host call that waits outside the engine, 0160 for §10.4, 0161 for the phase line's move to v2,
+for `Close` ending a host call that waits outside the engine, 0160 for §10.4, 0161 and 0168 for the phase line's moves to v2 and v3,
 0162 for the frame stack, 0163 for `gate:stack-switching`, 0164 for a continuation, 0165 for §10.5's continuation
 walk, 0166 for `FeatureStackSwitching`, and 0167 for the Phase 4 fork's goroutine switch) all resolve there. Work, bugs
 ("graves") and roadmap live in GitHub issues and milestones.

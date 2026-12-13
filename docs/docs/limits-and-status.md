@@ -11,7 +11,10 @@ release block in `CHANGELOG.md`.*
 
 ## Phase
 
-Burroughs is in **v2, the stack-switching phase**, since 2026-12-04, on Scott's word after `v0.18.0` (ADR 0161,
+Burroughs is in **v3, the component-model and WASI 0.3 phase**, since 2026-12-11, on Scott's word after `v0.20.0`
+(ADR 0168, [recorded on #1598](https://github.com/scttfrdmn/burroughs/issues/1598#issuecomment-7640520915)). v3's
+artifacts were built ahead of the phase line, and its closing conditions are not yet set. v2, the stack-switching
+phase, ran from 2026-12-04, on Scott's word after `v0.18.0` (ADR 0161,
 [recorded on #1514](https://github.com/scttfrdmn/burroughs/issues/1514#issuecomment-7431147624)). **`v0.19.0` was
 v2's engine half**, on the plan [#1517](https://github.com/scttfrdmn/burroughs/issues/1517): the stack-switching
 proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, and its own suite is green on its
@@ -20,8 +23,10 @@ lane, which is the gate's acceptance condition and not its flip. **`v0.20.0` is 
 capability, `FeatureStackSwitching`, which opens GC and exception handling with it, and Go programs built by the Phase
 4 fork under `burroughsswitch` park their goroutines through `switch` on that path, across agents (ADRs 0166 and
 0167). No gate flips: the gate stays off by default, and the component path refuses the capability by name
-([below](#behind-gatestack-switching-off-by-default)). The phase line stays at v2: v2's closing conditions are read
-against main on #1570, and the line moves on Scott's word. v0's closure conditions were all discharged at `v0.4.0`.
+([below](#behind-gatestack-switching-off-by-default)). **`v0.20.0` discharged v2's closing conditions**, read against
+main on #1570. Scott's ruling on #1598 counts §7 S-3, the continuation walk, as held by the engine's own map, so a
+public walk waits for a consumer. Milestone 4 (`v2 stack switching`) is closed. As with v1, the release did not move
+the phase line; Scott's word did. v0's closure conditions were all discharged at `v0.4.0`.
 **`v0.18.0` discharged v1's closing conditions**: the issues they named are closed, milestone 3 (`v1 threads +
 safepoints`) is closed, and C6 is green on the Linux, macOS and Windows lanes. That release did not move the phase
 line; Scott's word did. `1.0.0` is reserved: closing v1 is a `0.x` release, and `v1.0.0` waits
