@@ -9,3 +9,4 @@ p3echo.wasm
 cli-run-trap.wasm
 p3async-hello.wasm
 fs-run.wasm
+env-pairs.wasm

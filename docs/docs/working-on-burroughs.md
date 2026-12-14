@@ -5,7 +5,7 @@ wip: true
 # Working on Burroughs
 
 *For contributors: where the project's records are, how conformance is asked, and how the gates run. This page is
-drawn from the repository as of `v0.20.0`, the tag's commit, 0a0e3a1. The repository's own files win where
+drawn from the repository as of `v0.21.0`, the tag's commit, b6e53f4. The repository's own files win where
 they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
 is normative.*
 
@@ -72,6 +72,13 @@ distinctions between them are the point (decision 0010):
 `make conformance` runs the spec and binary packages' tests over the vendored suite. They read the default board,
 each default-off gate on its own lane, the threads and stack-switching lanes, and an all-gates-on lane where the
 `gated` count must be zero. It refuses to run without the vendored suite, because a suite that skips passes by asking nothing.
+
+**Since `v0.21.0`, the two upstream suites for the component model are fetched by their own targets**, each at its
+own pin: `make cm-tests` vendors WebAssembly/component-model's `test/`, which `TestComponentModelSuite` in
+`internal/spec` reads, and `make wasi-tests` vendors wasi-testsuite's `wasm32-wasip3` tests, which
+`TestWASIP3SuiteMatchesUpstreamExpectations` in `cmd/burroughs` drives through the CLI. Each lane holds every
+non-pass to a mapped row: the first to its triage map (ADRs 0172 and 0175), the second to
+`cmd/burroughs/testdata/wasip3-expectations.tsv` (ADR 0169). `make ci` fetches both.
 
 ## Shared lab hardware
 

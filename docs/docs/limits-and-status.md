@@ -4,16 +4,22 @@ wip: true
 
 # Known limits and status
 
-*This list is as of `v0.20.0` (2026-12-11). It is drawn from that release's **Known limits** in
+*This list is as of `v0.21.0` (2026-12-14). It is drawn from that release's **Known limits** in
 `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
-marked. The issue states were read from GitHub's issues API on 2026-12-11. For anything later, check the newest
+marked. The issue states were read from GitHub's issues API on 2026-12-14. For anything later, check the newest
 release block in `CHANGELOG.md`.*
 
 ## Phase
 
 Burroughs is in **v3, the component-model and WASI 0.3 phase**, since 2026-12-11, on Scott's word after `v0.20.0`
 (ADR 0168, [recorded on #1598](https://github.com/scttfrdmn/burroughs/issues/1598#issuecomment-7640520915)). v3's
-artifacts were built ahead of the phase line, and its closing conditions are not yet set. v2, the stack-switching
+artifacts were built ahead of the phase line, and its closing conditions are on the v0.21.0 plan
+([#1617](https://github.com/scttfrdmn/burroughs/issues/1617)), on Scott's answer *"Read and mapped"*. **`v0.21.0` is
+v3's instruments:** both upstream suites for the component model are read on lanes, with every non-pass mapped to a
+filed defect or to the ruling that refuses it. Contract §6's clauses are witnessed on public paths or recorded vacuous
+on the default path with the reason, and §10.2 is resolved (ADR 0173). **It does not close v3.** The lanes' mapped
+fails are wrong answers in default-on gates, [listed below](#limits-on-default-on-paths-from-v0210s-release-notes),
+and milestone 5 holds six open issues. No gate flips. v2, the stack-switching
 phase, ran from 2026-12-04, on Scott's word after `v0.18.0` (ADR 0161,
 [recorded on #1514](https://github.com/scttfrdmn/burroughs/issues/1514#issuecomment-7431147624)). **`v0.19.0` was
 v2's engine half**, on the plan [#1517](https://github.com/scttfrdmn/burroughs/issues/1517): the stack-switching
@@ -38,8 +44,8 @@ changelog block.
 
 - **Core WebAssembly**, MVP and Wasm 2.0, plus SIMD, relaxed SIMD, and since `v0.12.0` extended constant
   expressions, tail calls, multi-memory and memory64, through `Instantiate` / `Instance.Call` and `burroughs run`. The
-  spec suite's core board reported 0 failures at `v0.20.0`, unchanged from `v0.19.0`, `v0.18.0`, `v0.17.0`, `v0.16.0`,
-  `v0.15.0`, `v0.14.0`, `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)).
+  spec suite's core board reported 0 failures at `v0.21.0`, unchanged from `v0.20.0`, `v0.19.0`, `v0.18.0`, `v0.17.0`,
+  `v0.16.0`, `v0.15.0`, `v0.14.0`, `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)).
   Since `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150). Since `v0.19.0` Wasm calls
   no longer recurse on the Go stack, since every Wasm frame is a record on its stack (ADR 0162). That is on by
   default, and what a guest observes is unchanged.
@@ -72,6 +78,16 @@ changelog block.
   served by `Component.Handler()` and `burroughs serve`. Since `v0.17.0` a component is decoded and validated once
   and every instance it makes is walked from that loaded form (ADR 0141), and a served instance can hold up to
   `ComponentConfig.MaxInstanceTasks` requests at once (`--max-instance-tasks`), whose default is one (ADR 0148).
+  Since `v0.21.0` a component is given an environment by `ComponentConfig.Env` (`--env`; ADR 0170), and a call from
+  one component to another crosses its values as the Canonical ABI does: words normalized, pointers aligned, `f32`,
+  `f64`, `char` and `flags` results carried, and a string encoding other than utf8 declined by name (#1638, #1643,
+  #1644, #1676).
+- **The upstream component suites, read** (since `v0.21.0`). WebAssembly/component-model's `test/` at `fcdecfa3` runs
+  on one lane (ADRs 0172 and 0175), and wasi-testsuite's `wasm32-wasip3` tests at de056c60 run against the
+  `burroughs` CLI on another (ADR 0169). Every fail and every decline has a row in its lane's map, naming a filed
+  defect or the ruling that keeps it refused. The component-model lane reads 795 pass, 273 fail, 393 unsupported and
+  386 blocked with its nondeterministic row failing, and the WASI 0.3 lane 47 pass and 8 mapped failures. The fails
+  are [limits below](#limits-on-default-on-paths-from-v0210s-release-notes).
 - **Component-model threads** (`gate:cm-threads`, phase 1) start through the component paths. They are cooperative
   and run one at a time per instance.
 - **WASI 0.3 for a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wait-for` and
@@ -106,11 +122,62 @@ changelog block.
   Such a component is **Burroughs-only**: the Canonical ABI requires an unshared canonical memory, so no other engine
   or validator accepts it. Its limits are [listed separately](#behind-gatecm-shared-memory-off-by-default).
 
-## Limits on default-on paths (from v0.20.0's release notes)
+## Limits on default-on paths (from v0.21.0's release notes)
 
-Twenty-nine issues, every one read open on 2026-12-11, and limits that have no issue of their own and are recorded by
-an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone. The list is
-`v0.19.0`'s, unchanged.
+Fifty-one issues, every one read open on 2026-12-14, and limits that have no issue of their own and are recorded by
+an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone. `v0.21.0` adds the
+first five entries below: the two lanes' wrong answers and declines, contract §6's two vacuous clauses, and §10.6. The
+rest is `v0.20.0`'s list, less the fork guest's poll hang ([#1486](https://github.com/scttfrdmn/burroughs/issues/1486)),
+whose cause was the witness program's own and which `v0.21.0` repairs
+([#1655](https://github.com/scttfrdmn/burroughs/issues/1655)).
+
+- **The component-model lane's wrong answers, mapped:**
+  - 229 to the loader accepting components the model's validation rules reject
+    ([#1634](https://github.com/scttfrdmn/burroughs/issues/1634));
+  - 21 to the decoder accepting binaries the model rejects ([#1635](https://github.com/scttfrdmn/burroughs/issues/1635));
+  - 22 to async and cm-threads answers that differ from the model's: hangs, traps and returns
+    ([#1637](https://github.com/scttfrdmn/burroughs/issues/1637));
+  - one row that passes or fails by run ([#1640](https://github.com/scttfrdmn/burroughs/issues/1640)).
+- **The component-model lane's declines, mapped,** each to the filed defect whose repair would answer it:
+  - guest-defined resources, 59 ([#1251](https://github.com/scttfrdmn/burroughs/issues/1251));
+  - a nested component type, and an instance type's `core:type` and alias declarations, 48
+    ([#1667](https://github.com/scttfrdmn/burroughs/issues/1667));
+  - `thread.yield`, 35 ([#1672](https://github.com/scttfrdmn/burroughs/issues/1672));
+  - the synchronous `stream.read`, 29 ([#1272](https://github.com/scttfrdmn/burroughs/issues/1272));
+  - a stream or future end crossing between components, 23 ([#1674](https://github.com/scttfrdmn/burroughs/issues/1674));
+  - a host call of an export whose type carries a stream or a future, 12
+    ([#1673](https://github.com/scttfrdmn/burroughs/issues/1673));
+  - a sync lower of a cross-component async lift, 11 ([#1675](https://github.com/scttfrdmn/burroughs/issues/1675));
+  - an instance of an imported or aliased core module or component, 10
+    ([#1668](https://github.com/scttfrdmn/burroughs/issues/1668));
+  - a utf16 or latin1+utf16 string, 8 ([#1663](https://github.com/scttfrdmn/burroughs/issues/1663));
+  - components the suite asserts malformed or invalid, which are declined by name rather than rejected, 8
+    ([#1670](https://github.com/scttfrdmn/burroughs/issues/1670));
+  - an inline export of a type or a component, 4 ([#1669](https://github.com/scttfrdmn/burroughs/issues/1669));
+  - a sync cross-component call past the flat parameter limit, 3
+    ([#1664](https://github.com/scttfrdmn/burroughs/issues/1664));
+  - `backpressure.inc`, 1 ([#1665](https://github.com/scttfrdmn/burroughs/issues/1665));
+  - a borrow crossing between components, 1 ([#1666](https://github.com/scttfrdmn/burroughs/issues/1666)).
+
+  The lane's other 104 declines are refused by rulings, which are not defects: CM 0.3.1's features (#1370's ruling
+  2), `version-suffix` (ADR 0171), fixed-length lists (ADR 0102), the stackful async lift (ADR 0086), the cancellable
+  thread built-ins (ADR 0100), and exception handling, whose gate is off (ADR 0008).
+- **The WASI 0.3 lane's wrong answers:**
+  - `get-flags` answers empty for a descriptor opened with no flags
+    ([#1622](https://github.com/scttfrdmn/burroughs/issues/1622));
+  - `set-path-with-query` refuses `?foo` ([#1623](https://github.com/scttfrdmn/burroughs/issues/1623));
+  - a TCP connect to a non-unicast address answers `other` ([#1624](https://github.com/scttfrdmn/burroughs/issues/1624));
+  - TCP keep-alive is not served, so two tests are refused at link
+    ([#1625](https://github.com/scttfrdmn/burroughs/issues/1625));
+  - a receive on an unconnected TCP socket resolves `ok` ([#1626](https://github.com/scttfrdmn/burroughs/issues/1626));
+  - on Windows, `rename-at` of `.` answers `other` ([#1631](https://github.com/scttfrdmn/burroughs/issues/1631)).
+
+  Its other two mapped failures are upstream's: wasmtime fails them too.
+- **Contract §6:** R-1's cross-agent wake and R-4's append are reached only with `gate:cm-shared-memory` on, which
+  ADR 0129 says may never flip. R-3's witness uses a host-written payload, because no guest on the default path
+  starts a second agent.
+- **§10.6, `GOOS=wasip3` ABI negotiation,** is open ([#15](https://github.com/scttfrdmn/burroughs/issues/15)). Its
+  trigger is upstream, in the Go project's issue 77141.
 
 - **Shutdown** (new in `v0.18.0`):
   - **One host wait `Close` cannot end is named** (contract §2 T-5.4, ADR 0158): a path that `Stat`s as a regular
@@ -133,8 +200,6 @@ an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the relea
   per instance. The levers are [#1505](https://github.com/scttfrdmn/burroughs/issues/1505).
 - **Preview 1:** `fd_read` allocates a host buffer of the guest's iovec length before it checks how much it will read
   ([#1498](https://github.com/scttfrdmn/burroughs/issues/1498)).
-- **A WASI 0.3 fork guest's poll test has parked in `waitable-set.wait` with nothing pending**, on CI's Windows and
-  Linux race lanes, and its cause is unread ([#1486](https://github.com/scttfrdmn/burroughs/issues/1486)).
 - **Serve:**
   - **Body accounting:** a response body the guest ends before its declared `Content-Length` reads as whole, and a
     declared length never reached, such as a HEAD response's, is unread on wasmtime
@@ -221,8 +286,9 @@ an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the relea
 
 These are not on a default-on path. The gate was `v0.19.0`'s subject, and since `v0.20.0` a `wasip1` guest opts into
 it by naming `FeatureStackSwitching` (ADR 0166). Without the capability, a module that uses the proposal is refused
-as `ErrGated`, naming stack switching (observed at `v0.20.0`: `burroughs run` exits 6 on a core module declaring a
-`cont` type, and on a `wasip1` command declaring one, which exits 0 under `--features=stack-switching`).
+as `ErrGated`, naming stack switching (observed at `v0.21.0`, as at `v0.20.0`: `burroughs run` exits 6 on a core
+module declaring a `cont` type, and on a `wasip1` command declaring one, which exits 0 under
+`--features=stack-switching`).
 
 - **The component path refuses the capability by name**, as `ErrUnsupported` (exit 5), until ADR 0164 (f)'s question
   is answered: whether an async lower's later realloc can run on a continuation's fiber
@@ -291,9 +357,31 @@ complete.
 
 ### No longer limits
 
-**As of `v0.20.0`:**
+**As of `v0.21.0`:**
 
-- **Every limit on `v0.19.0`'s default-on list is carried above**, unchanged, each issue still open. Behind
+- **The fork guest's poll hang is repaired.** `TestForkWasip3PollMatchesWasmtime` had parked in
+  `waitable-set.wait` with nothing pending on CI's race lanes
+  ([#1486](https://github.com/scttfrdmn/burroughs/issues/1486), closed). The witness's new trace read the cause: p3poll's
+  own phase 5, whose read deadline had passed before its read was issued, so its next write to the unbuffered pipe
+  waited for a reader only it could be. The engine's answer was the reference's. p3poll is rebuilt so that phase
+  cannot wait on its own write ([#1655](https://github.com/scttfrdmn/burroughs/issues/1655)).
+- **A component whose core module uses a gated-off proposal is refused as `ErrGated`** at every component door, and
+  `burroughs run` exits 6, naming the proposal, where it exited 1 unclassified
+  ([grave #1596](https://github.com/scttfrdmn/burroughs/issues/1596), found by `v0.20.0`'s fact pass; observed at
+  `v0.21.0` on a component whose core module declares a GC struct type).
+- **A component using a type or name form the reader does not model is declined as `ErrUnsupported`**, exit 5,
+  where it was rejected as if malformed, exit 1 ([#1636](https://github.com/scttfrdmn/burroughs/issues/1636)).
+- **Fixed by the lanes' readings,** each found by one of them: a call from one component to another crosses its
+  values as the Canonical ABI does (#1638, #1643, #1644, #1676); `resource.drop` traps on an index the table does not
+  hold (#1639); a lowered argument's realloc result traps where the reference traps, rather than being declined
+  (#1660); a component exporting more than one `wasi:cli/run` runs the highest version, every time
+  ([grave #1618](https://github.com/scttfrdmn/burroughs/issues/1618)); and a UDP socket's buffer sizes read back as set
+  on Linux, not doubled ([grave #1628](https://github.com/scttfrdmn/burroughs/issues/1628)).
+- **`--env` reaches a component** (ADR 0170), where it was refused; see [CLI quirks](#cli-quirks-observed).
+
+**At `v0.20.0`:**
+
+- **Every limit on `v0.19.0`'s default-on list was carried into `v0.20.0`'s**, unchanged, each issue still open. Behind
   `gate:stack-switching`, `v0.20.0` adds four: the component path's refusal (#1592), GC and exception handling as the
   capability's side effect, a parked continuation's label arrays (#1583), and the `burroughsswitch` arm's call cost
   (#1589).
@@ -455,10 +543,10 @@ complete.
   name (#1592), the core path takes no `Feature`, and the gate has no environment variable. The walk (§7 S-3) has no
   public surface.
 - **GC and exception handling have no capability of their own.** Through the public API they open only with stack
-  switching, for a `wasip1` guest that names `FeatureStackSwitching`. Every other path refuses them: the core and
-  `wasip1` paths as `ErrGated`, and the component path unclassified, as it refuses any gate-off proposal in a core
-  module (CLI exit 1 rather than 6, observed at `v0.20.0`;
-  [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)).
+  switching, for a `wasip1` guest that names `FeatureStackSwitching`. Every other path refuses them as `ErrGated`,
+  the component path included since `v0.21.0`, as it refuses any gate-off proposal in a core module (CLI exit 6,
+  observed at `v0.21.0`; until then exit 1, unclassified,
+  [grave #1596](https://github.com/scttfrdmn/burroughs/issues/1596)).
   The `Feature`s are `threads` and `stack-switching`. (The four Wasm 3.0 proposals that flipped in `v0.12.0` are on by
   default, and can only be turned *off*, by their environment rollbacks.)
 - **Core calls cannot be cancelled.** `Instance.Call` takes no `context`. Since `v0.18.0` a call in flight can be
@@ -487,8 +575,9 @@ complete.
   `Writable` grant, `path_create_directory`, `path_unlink_file`, `path_remove_directory`, `fd_pwrite` and
   `path_open`'s create and truncate modes also work. Twenty functions still answer `ENOSYS` (ADR 0091's amendment counts 21; the host refuses 20).
 - **WASI 0.2 for components is partial.**
-  - `wasi:cli`: run, exit, stdout, stderr and stdin. `environment.get-arguments` returns `ComponentConfig.Args`.
-    **`get-environment` always returns an empty list.**
+  - `wasi:cli`: run, exit, stdout, stderr and stdin. `environment.get-arguments` returns `ComponentConfig.Args`, and
+    since `v0.21.0` `get-environment` returns the pairs of `ComponentConfig.Env` (ADR 0170), where it returned an
+    empty list.
   - `wasi:io`: output-stream `write`, `check-write`, `blocking-write-and-flush` and `blocking-flush`; input-stream
     `blocking-read`; `error.to-debug-string`.
   - `wasi:filesystem`: only `preopens.get-directories`, which returns **an empty list** whatever the component is
@@ -498,8 +587,9 @@ complete.
   name and its semver class, so a 0.2 import and a 0.3 import of the same interface never bind each other's
   implementation (ADR 0115).
   - `wasi:cli`: run, `exit` and `exit-with-code`, stdin (`read-via-stream`), stdout and stderr (`write-via-stream`),
-    and `environment.get-arguments`. **`get-environment` returns an empty list**, and `get-initial-cwd` and the
-    `terminal-*` getters return none.
+    `environment.get-arguments`, and since `v0.21.0` `get-environment`, which returns the pairs of
+    `ComponentConfig.Env`, in order, each split at its first `=` (ADR 0170), where it returned an empty list.
+    `get-initial-cwd` and the `terminal-*` getters return none.
   - `wasi:clocks`: the monotonic clock (`now`, `get-resolution`, `wait-for`, `wait-until`) and the system clock.
   - `wasi:random`: `random`, `insecure` and `insecure-seed`.
   - `wasi:sockets`: TCP (`create`, `connect`, `bind`, `listen`, `set-listen-backlog-size`, `send`, `receive` and
@@ -525,11 +615,12 @@ complete.
 ## CLI quirks (observed)
 
 - **`inspect` does not understand components** (it reports them as malformed).
-- **A component takes no `--env`, and no function name**: each is refused by name as a usage error (exit 2), and its
-  arguments go after `--`. A core module refuses `--features` by name (exit 2). These were
+- **A component takes no function name**: it is refused by name as a usage error (exit 2), and its arguments go after
+  `--`. A core module refuses `--features` by name (exit 2). These were
   [#1128](https://github.com/scttfrdmn/burroughs/issues/1128), fixed in `v0.12.0`, which also routes a component
   correctly whatever flags are given. `--dir` and `--scratch` were refused on a component the same way until
-  `v0.16.0`, which grants them. Details are in the [CLI reference](cli.md#components-through-the-cli).
+  `v0.16.0`, which grants them, and `--env` until `v0.21.0`, which gives the component its environment (ADR 0170;
+  observed at `v0.21.0`). Details are in the [CLI reference](cli.md#components-through-the-cli).
 - **`--allow-http`, `--inherit-network` and `--allow-ip-name-lookup` are refused by name on a wasip1 command or a
   core module** (exit 2). `burroughs serve` takes no `--allow-http`, since it grants outgoing HTTP itself.
 - **Caller mistakes on `Instance.Call`** (arity, type, unknown export) match no sentinel, and the CLI maps them to
@@ -539,7 +630,9 @@ complete.
 ## Platforms
 
 - **Built and tested:** 64-bit Linux (`ubuntu-24.04`, x86-64 and arm64 runners) and macOS (development, plus a darwin
-  CI job). `v0.20.0`'s platforms are unchanged from `v0.19.0`'s, and those from `v0.18.0`'s.
+  CI job). `v0.21.0`'s platforms are unchanged from `v0.20.0`'s, and those from `v0.19.0`'s and `v0.18.0`'s. Since
+  `v0.21.0` the build job on all three runners also fetches both upstream component suites and holds their lanes to
+  exact bounds.
 - **Windows** runs the test suite in a separate CI workflow that is measured, not a gate, and does not block a merge. Treat it as unsupported.
   **Since `v0.18.0` a linear memory reserves address space on Windows**, through `VirtualAlloc` (ADR 0153,
   [#674](https://github.com/scttfrdmn/burroughs/issues/674) and

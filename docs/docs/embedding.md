@@ -4,8 +4,12 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.20.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.19.0` and `v0.20.0`, two non-test files in the
+*Written against `v0.21.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.20.0` and `v0.21.0`, one non-test file in the
+root package changed:** `component.go`, which adds `ComponentConfig.Env` (ADR 0170; [below](#loading)) and classifies
+a component whose core module uses a gated proposal as `ErrGated`, where it matched no sentinel (grave
+[#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). `Env` is the only exported identifier the release adds,
+and its zero value grants nothing. **Between `v0.19.0` and `v0.20.0`, two non-test files in the
 root package changed:** `component.go`, which adds `FeatureStackSwitching` and refuses it on the component path, and
 `wasi.go`, whose `Features` doc names it (ADR 0166; [below](#feature)). It is the only exported identifier the release
 adds, and it is opt-in: the default feature set is unchanged. **Between `v0.18.0` and `v0.19.0`, no non-test file in
@@ -362,11 +366,12 @@ all of GC's region, and #1138's stop latency for a large `array.new*` applies to
   published.
 
 **There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
-`FeatureStackSwitching`, a module using them is refused: as `ErrGated` on the core and `wasip1` paths, and
-unclassified inside a component, where the error matches none of the sentinels (observed at `v0.20.0` with a GC
-type; [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
-`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.20.0` through `burroughs
-run`).
+`FeatureStackSwitching`, a module using them is refused as `ErrGated`: on the core and `wasip1` paths, and since
+`v0.21.0` inside a component too (observed at `v0.21.0` with a GC struct type: `burroughs run` exits 6). Until
+`v0.21.0` the component path's error matched none of the sentinels and the CLI exited 1 (grave
+[#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
+`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.21.0` through `burroughs
+run`, as at `v0.20.0`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 
@@ -383,6 +388,7 @@ func (c ComponentConfig) Run(wasm []byte) (exitCode int, err error)
 
 type ComponentConfig struct {
 	Args     []string  // argv, via wasi:cli/environment.get-arguments
+	Env      []string  // "KEY=VALUE", via get-environment, in order; nil means none (since v0.21.0)
 	Stdin    io.Reader // nil means an EMPTY stream (not os.Stdin)
 	Stdout   io.Writer // nil DISCARDS (not os.Stdout)
 	Stderr   io.Writer // nil DISCARDS (not os.Stderr)
@@ -399,8 +405,17 @@ type ComponentConfig struct {
 ```
 
 **The nil defaults are the opposite of `WASIP1Config`'s on purpose.** A component is embedded in your program, so
-it gets no terminal unless you hand it a writer. There is no `Env`: a component gets no environment variables
-through this type. `Preopens` is new in `v0.16.0` (below); before, a component got no filesystem either.
+it gets no terminal unless you hand it a writer. `Preopens` is new in `v0.16.0` (below); before, a component got no
+filesystem either.
+
+**`Env` is the component's environment** (since `v0.21.0`, ADR 0170;
+[#1621](https://github.com/scttfrdmn/burroughs/issues/1621)), which `wasi:cli/environment`'s `get-environment`
+returns at 0.2 and 0.3. Each entry is split at its first `=`: `B=x=y` is the name `B` with the value `x=y`, and `C=`
+is `C` with an empty value. The pairs keep the slice's order, and duplicates are passed as given. The zero value
+grants no environment. **An entry with no `=` is refused** by `Run` and `LoadComponent`, naming the entry, where
+`WASIP1Config` hands its entries to preview 1's `environ` as bytes: a component's environment is (name, value) pairs,
+and an entry with no `=` has no value to give. Before `v0.21.0` there was no `Env`, and a component got no
+environment through this type. It is what `burroughs run --env` and `burroughs serve --env` set.
 
 **The network is denied unless you grant it** (since `v0.14.0`). The two grants are independent, as they are in
 wasmtime, and each zero value denies:
@@ -442,8 +457,14 @@ is unchanged.
 
 At load:
 
-- a component using a gated proposal (or any component, with `BURROUGHS_COMPONENTS=0`) returns `ErrGated`;
-- a form the engine does not model returns `ErrUnsupported`;
+- a component using a gated proposal (or any component, with `BURROUGHS_COMPONENTS=0`) returns `ErrGated`, and
+  **since `v0.21.0`** so does a component whose core module uses one: before, that error matched no sentinel (grave
+  [#1596](https://github.com/scttfrdmn/burroughs/issues/1596));
+- a form the engine does not model returns `ErrUnsupported`. **Since `v0.21.0`** that includes seven of the binary
+  format's forms that were refused with no sentinel, as if malformed: a name with attributes, an inline value bound,
+  a nested component type, an instance type's core type or non-type alias, and the fixed-length list, map and union
+  valtypes ([#1636](https://github.com/scttfrdmn/burroughs/issues/1636)). A byte that is none of the format's forms is
+  still refused as malformed;
 - **since `v0.13.0`**, a core module the spec rejects returns `ErrInvalid`, with the validator's message and the
   core module's index. Before, it was decoded and run
   ([#1162](https://github.com/scttfrdmn/burroughs/issues/1162)).
@@ -471,7 +492,9 @@ At load:
   component's.
 
 `ComponentConfig.Run` calls the `wasi:cli/run` export and returns `(code, nil)` for a guest exit, or `(0, err)` for a
-load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
+load or link failure or a trap. **Since `v0.21.0`, a component exporting more than one version of `wasi:cli/run`
+has its highest called, every time**, as wasmtime 49.0.3's run command does; before, the choice followed Go's map
+order, which is random (grave [#1618](https://github.com/scttfrdmn/burroughs/issues/1618)). That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
 `err` is exit 1 (ADR 0120).
 
 **A guest wait that nothing can wake blocks** `Run`, and `Component.Call` likewise: a stackful `waitable-set.wait`
@@ -623,7 +646,7 @@ Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttf
   its `ComponentConfig` (ADR 0141), never on the instance `Call` reaches. An instance is reused only once its earlier
   request's task has exited cleanly, so requests run in parallel, and a request may see state an earlier one on the
   same instance left. Up to 16 idle instances are kept, with no knob. Every instance writes to the configured
-  `Stdout` and `Stderr`, one write at a time, and reads an empty stdin.
+  `Stdout` and `Stderr`, one write at a time, reads an empty stdin, and since `v0.21.0` is given the configured `Env`.
 - **With `MaxInstanceTasks` above one** (since `v0.17.0`, ADR 0148, on Scott's ruling on
   [#1429](https://github.com/scttfrdmn/burroughs/issues/1429)), an instance takes up to that many requests at once,
   each counted from its admission until its task exits. A request joins an instance already serving only when every
@@ -652,8 +675,9 @@ Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttf
   it, and C5 ([#1430](https://github.com/scttfrdmn/burroughs/issues/1430)) another, which at a ceiling of 8 holds
   eight requests in one instance, streams, sends and reads trailers, and sees a departed client end its request
   context. The named divergences from wasmtime are reuse counted to the task's exit, not its return; the page's name;
-  no log line for an `error-code`; header names in Go's canonical spelling and sorted order; an empty environment
-  (wasmtime sets `INSTANCE_ID`) and an empty stdin; and, read on wasmtime in `v0.17.0`, a transmission future that
+  no log line for an `error-code`; header names in Go's canonical spelling and sorted order; an environment that
+  holds only what `Env` gives, empty by default (wasmtime sets `INSTANCE_ID`), and an empty stdin; and, read on
+  wasmtime in `v0.17.0`, a transmission future that
   resolves `connection-terminated` for a body its client cuts, and the trailers' own code for trailers resolved as an
   error, where wasmtime 49.0.3 resolves `ok` for both (ADR 0137's postscript).
 

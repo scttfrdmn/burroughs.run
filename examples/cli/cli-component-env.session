@@ -1,0 +1,2 @@
+burroughs run --env A=1 --env B=x=y --env C= testdata/env-pairs.wasm
+burroughs run testdata/env-pairs.wasm

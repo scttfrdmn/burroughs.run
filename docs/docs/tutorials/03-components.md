@@ -73,9 +73,10 @@ Run with `go run .` in `examples/component/`:
   `char`, `variant`, `enum`, `option`, `result`, `flags` or a resource handle is refused **by name** at the call,
   as `ErrUnsupported`.
 - **The WASI 0.2 host is partial.** The component host provides stdout and stderr streams, stdin reads, arguments,
-  `exit`, and error debug strings. `wasi:cli/environment.get-environment` and
-  `wasi:filesystem/preopens.get-directories` both return **empty lists**. Clocks, random, sockets and http are not
-  provided. `ComponentConfig` has no `Env`, and its `Preopens` (since `v0.16.0`) reach only a WASI 0.3 component. A
+  `exit`, error debug strings, and `wasi:cli/environment.get-environment`, which returns the pairs of
+  `ComponentConfig.Env` (since `v0.21.0`, ADR 0170; before, an empty list). `wasi:filesystem/preopens.get-directories`
+  returns an **empty list**. Clocks, random, sockets and http are not provided. `ComponentConfig.Preopens` (since
+  `v0.16.0`) reach only a WASI 0.3 component. A
   component that imports WASI 0.3 instead gets clocks, random, TCP sockets and name lookup too, since `v0.14.0`, and
   since `v0.16.0` a filesystem, outgoing and incoming HTTP, and UDP, each denied unless granted (see
   [WASI coverage](../limits-and-status.md#wasi-coverage)).
@@ -89,7 +90,8 @@ Run with `go run .` in `examples/component/`:
 - **Component-model threads** (`gate:cm-threads`, phase 1 of the shared-everything-threads proposal) start
   through these paths, cooperatively, one at a time per instance. The proposal's `thread.spawn-ref` is refused by
   name, and `thread.spawn-indirect` is refused at decode.
-- **From the CLI, a component takes its arguments after `--`**, and refuses `--env` and a function name by name
-  (since `v0.12.0`, [#1128](https://github.com/scttfrdmn/burroughs/issues/1128)). Since `v0.16.0`, `--dir` and
-  `--scratch` grant a WASI 0.3 component directories, where they were refused: see the
+- **From the CLI, a component takes its arguments after `--`**, and refuses a function name by name (since
+  `v0.12.0`, [#1128](https://github.com/scttfrdmn/burroughs/issues/1128)). Since `v0.16.0`, `--dir` and
+  `--scratch` grant a WASI 0.3 component directories, and since `v0.21.0` `--env` gives a component its environment,
+  where each was refused: see the
   [CLI reference](../cli.md#components-through-the-cli).
