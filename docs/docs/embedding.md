@@ -412,7 +412,10 @@ filesystem either.
 [#1621](https://github.com/scttfrdmn/burroughs/issues/1621)), which `wasi:cli/environment`'s `get-environment`
 returns at 0.2 and 0.3. Each entry is split at its first `=`: `B=x=y` is the name `B` with the value `x=y`, and `C=`
 is `C` with an empty value. The pairs keep the slice's order, and duplicates are passed as given. The zero value
-grants no environment. **An entry with no `=` is refused** by `Run` and `LoadComponent`, naming the entry, where
+grants no environment. (Observed at `v0.21.0` on `env-pairs.wasm`, whose `env-check` export answers 0 for exactly
+`A=1`, `B=x=y`, `C=` in that order: through `LoadComponent` and `Call` it answers 0 for them, 1 for none and 2 for
+them reordered, as wasmtime 49.0.3 does.) **An entry with no `=` is refused** by `Run` and `LoadComponent`, naming
+the entry (observed: `burroughs: ComponentConfig.Env[1] is "NOEQ": an entry is KEY=VALUE, …`), where
 `WASIP1Config` hands its entries to preview 1's `environ` as bytes: a component's environment is (name, value) pairs,
 and an entry with no `=` has no value to give. Before `v0.21.0` there was no `Env`, and a component got no
 environment through this type. It is what `burroughs run --env` and `burroughs serve --env` set.
@@ -460,11 +463,12 @@ At load:
 - a component using a gated proposal (or any component, with `BURROUGHS_COMPONENTS=0`) returns `ErrGated`, and
   **since `v0.21.0`** so does a component whose core module uses one: before, that error matched no sentinel (grave
   [#1596](https://github.com/scttfrdmn/burroughs/issues/1596));
-- a form the engine does not model returns `ErrUnsupported`. **Since `v0.21.0`** that includes seven of the binary
-  format's forms that were refused with no sentinel, as if malformed: a name with attributes, an inline value bound,
-  a nested component type, an instance type's core type or non-type alias, and the fixed-length list, map and union
-  valtypes ([#1636](https://github.com/scttfrdmn/burroughs/issues/1636)). A byte that is none of the format's forms is
-  still refused as malformed;
+- a form the engine does not model returns `ErrUnsupported`. **Since `v0.21.0`** that includes the forms behind
+  seven of the reader's errors that carried no sentinel, so that a valid component using one was refused as if
+  malformed: a name with attributes, an inline value bound, a nested component type, an instance type's core type or
+  non-type alias, and the fixed-length list, map and union valtypes
+  ([#1636](https://github.com/scttfrdmn/burroughs/issues/1636)). A byte that is none of the format's forms is still
+  refused as malformed;
 - **since `v0.13.0`**, a core module the spec rejects returns `ErrInvalid`, with the validator's message and the
   core module's index. Before, it was decoded and run
   ([#1162](https://github.com/scttfrdmn/burroughs/issues/1162)).
@@ -490,12 +494,14 @@ At load:
 - **since `v0.17.0`**, a negative `MaxInstanceTasks` is refused by `LoadComponent` and by `Run` before either loads,
   by an error that names the field and wraps no sentinel, since it is the configuration's error and not the
   component's.
+- **since `v0.21.0`**, an `Env` entry with no `=` is refused the same way, before the load, by an error that names
+  the entry and its index and wraps no sentinel.
 
 `ComponentConfig.Run` calls the `wasi:cli/run` export and returns `(code, nil)` for a guest exit, or `(0, err)` for a
-load or link failure or a trap. **Since `v0.21.0`, a component exporting more than one version of `wasi:cli/run`
-has its highest called, every time**, as wasmtime 49.0.3's run command does; before, the choice followed Go's map
-order, which is random (grave [#1618](https://github.com/scttfrdmn/burroughs/issues/1618)). That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
-`err` is exit 1 (ADR 0120).
+load or link failure or a trap. That is the same one-channel rule `WASIP1Config.Run` follows. A `run` that returns
+`err` is exit 1 (ADR 0120). **Since `v0.21.0`, a component exporting more than one version of `wasi:cli/run` has its
+highest called, every time**, as wasmtime 49.0.3's run command does; before, the choice followed Go's map order,
+which is random (grave [#1618](https://github.com/scttfrdmn/burroughs/issues/1618)).
 
 **A guest wait that nothing can wake blocks** `Run`, and `Component.Call` likewise: a stackful `waitable-set.wait`
 on an empty set never returns, as in the component model's pinned reference and in wasmtime 49.0.3. Before
