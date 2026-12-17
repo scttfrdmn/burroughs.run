@@ -54,7 +54,7 @@ Notes on each line:
   restating the spec's rules.
 - **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The core
   path cannot turn GC or exception handling on.** Both are off by default, `Config` has no `Features`, and neither
-  proposal has a `Feature` of its own, so through `Instantiate` this result is still final in `v0.21.0`. Since
+  proposal has a `Feature` of its own, so through `Instantiate` this result is still final in `v0.22.0`. Since
   `v0.20.0` a `wasip1` guest gets both, only with stack switching, by naming `FeatureStackSwitching` (ADR 0166).
   Since `v0.21.0` a component whose core module uses either is refused as `ErrGated` too, where it matched no
   sentinel (grave [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)).

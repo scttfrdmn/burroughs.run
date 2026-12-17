@@ -4,8 +4,11 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.21.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.20.0` and `v0.21.0`, one non-test file in the
+*Written against `v0.22.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.21.0` and `v0.22.0`, one non-test file in the
+root package changed:** `component.go`, whose three load doors (`ComponentConfig.Run`,
+`ComponentConfig.LoadComponent` and `LoadComponent`) classify the new component validator's rejection as `ErrInvalid`
+(ADR 0177; [below](#loading)). The release adds no exported identifier. **Between `v0.20.0` and `v0.21.0`, one non-test file in the
 root package changed:** `component.go`, which adds `ComponentConfig.Env` (ADR 0170; [below](#loading)) and classifies
 a component whose core module uses a gated proposal as `ErrGated`, where it matched no sentinel (grave
 [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). `Env` is the only exported identifier the release adds,
@@ -367,11 +370,11 @@ all of GC's region, and #1138's stop latency for a large `array.new*` applies to
 
 **There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
 `FeatureStackSwitching`, a module using them is refused as `ErrGated`: on the core and `wasip1` paths, and since
-`v0.21.0` inside a component too (observed at `v0.21.0` with a GC struct type: `burroughs run` exits 6). Until
-`v0.21.0` the component path's error matched none of the sentinels and the CLI exited 1 (grave
+`v0.21.0` inside a component too (observed at `v0.22.0`, as at `v0.21.0`, with a GC struct type: `burroughs run`
+exits 6). Until `v0.21.0` the component path's error matched none of the sentinels and the CLI exited 1 (grave
 [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
-`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.21.0` through `burroughs
-run`, as at `v0.20.0`).
+`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.22.0` through `burroughs
+run`, as at `v0.21.0`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 
@@ -469,6 +472,15 @@ At load:
   non-type alias, and the fixed-length list, map and union valtypes
   ([#1636](https://github.com/scttfrdmn/burroughs/issues/1636)). A byte that is none of the format's forms is still
   refused as malformed;
+- **since `v0.22.0`**, a component the component model's own validation rules reject returns `ErrInvalid`, at all
+  three load doors, where it loaded and ran (ADR 0177; [#1634](https://github.com/scttfrdmn/burroughs/issues/1634)
+  and [#1635](https://github.com/scttfrdmn/burroughs/issues/1635)). The rules are the pinned spec's: names and their
+  uniqueness in a scope, indices and kinds, core module types, instantiation arguments against the imports they
+  satisfy, resources, the external visibility of types, and canon options, and Binary.md's grammar where the decoder
+  skipped it. Each is judged where the reader resolves the data it needs, so what the reader cannot see is not judged
+  (ADR 0177's rule 6; the canon option cases are [#1321](https://github.com/scttfrdmn/burroughs/issues/1321)). The
+  wrapped text names the rule (observed through `burroughs run`: *"import name `aBc` is not a valid extern name:
+  `aBc` is not in kebab case"*, exit 3, where `v0.21.0` loaded it and exited 1 for want of a run export);
 - **since `v0.13.0`**, a core module the spec rejects returns `ErrInvalid`, with the validator's message and the
   core module's index. Before, it was decoded and run
   ([#1162](https://github.com/scttfrdmn/burroughs/issues/1162)).
@@ -478,7 +490,9 @@ At load:
   used to load and run ([#1314](https://github.com/scttfrdmn/burroughs/issues/1314)): `async` on a function type
   that is not async; `callback` without `async`; `async` with `post-return`; `callback` or `post-return` on a lower;
   `realloc` without `memory`; any option given twice; and a lift's `callback` or `realloc` of the wrong core type.
-  Three rules that need the Canonical ABI's flattening at load are still not enforced
+  Since `v0.22.0` the rules that need the Canonical ABI's flattening are judged at load too, where the reader
+  resolves the types: a list or string needs its `memory` and, where it is lifted, its `realloc`, and a sync lift's
+  core function and `post-return` must have the flattened type. What the reader cannot resolve is still not judged
   ([#1321](https://github.com/scttfrdmn/burroughs/issues/1321)).
 - **since `v0.14.0`**, a component declaring `flags` with no labels or more than 32 is refused at decode
   ([#1247](https://github.com/scttfrdmn/burroughs/issues/1247)). That refusal matches no sentinel (observed:
@@ -508,7 +522,10 @@ on an empty set never returns, as in the component model's pinned reference and 
 `v0.14.0` it could end the host process with Go's deadlock fatal
 ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128). ADR 0128 records a limit that comes with
 the repair: after a guest wait ends, an embedder program that later deadlocks outside any guest wait may hang for a
-while where it would have died with Go's fatal.
+while where it would have died with Go's fatal. **`v0.22.0` keeps this for every public call**, as `wasmtime run`
+does: its *"deadlock detected"* trap (ADR 0178) answers only a call marked exclusive, as wasmtime 49.0.3's
+`call_async` holds its store, and `Component.Call`, `ComponentConfig.Run` and `burroughs run` mark nothing. The
+upstream suite's lane makes such calls, through an internal package; the public API has no way to.
 
 **A call between two components nested in one component carries a handle only by moving it**
 ([#1281](https://github.com/scttfrdmn/burroughs/issues/1281), since `v0.14.0`). A top-level `own` of a host resource,
