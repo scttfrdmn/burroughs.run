@@ -29,8 +29,8 @@ No milestone after `v0.22.0` exists on the tracker. `v0.22.0` was cut on 2026-12
 ([#1688](https://github.com/scttfrdmn/burroughs/issues/1688)). Its plan,
 [#1687](https://github.com/scttfrdmn/burroughs/issues/1687), repaired the lanes' wrong answers and carries the
 reading of v3's five closing conditions against main: all five are read as met. **Moving the phase line is Scott's,
-and it has not moved**, so the phase is still v3. What stays open is filed, and none of it is a wrong answer in a
-default-on gate:
+and it has not moved**, so the phase is still v3. Neither lane has a wrong answer in a default-on gate. What stays
+open is filed, and the async divergences in it are wrong answers found off the lanes' rows:
 - **§10.6** ([#15](https://github.com/scttfrdmn/burroughs/issues/15)), milestone 5's one open issue, carried, with its
   trigger upstream;
 - **the component-model lane's declines**, each mapped to the filed defect whose repair would answer it, and **the

@@ -95,8 +95,8 @@ changelog block.
   on one lane (ADRs 0172 and 0175), and wasi-testsuite's `wasm32-wasip3` tests at de056c60 run against the
   `burroughs` CLI on another (ADR 0169). Every non-pass has a row in its lane's map, naming a filed issue or the
   ruling that keeps it refused. At `v0.22.0` the component-model lane reads 1112 pass, 0 fail, 384 unsupported and
-  384 blocked, with no row that passes or fails by run, and 1 fail in the files upstream excludes as not yet
-  implemented (`values/post-return:309`). The WASI 0.3 lane reads 53 pass and 2 mapped failures, both upstream's:
+  384 blocked, with no row that passes or fails by run, and 1 fail in the files upstream's `nyi.txt` excludes, which
+  *"land ahead of the implementation and fail for a while"* (`values/post-return:309`). The WASI 0.3 lane reads 53 pass and 2 mapped failures, both upstream's:
   wasmtime fails them too. At `v0.21.0` they read 795 pass and 273 fail, and 47 pass and 8 mapped; what repaired the
   difference is [under No longer limits](#no-longer-limits). The declines are
   [limits below](#limits-on-default-on-paths-from-v0220s-release-notes).

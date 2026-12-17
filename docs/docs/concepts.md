@@ -164,8 +164,8 @@ lane's gate set changes. C8, E4's litmus case, and S5's and M1's benchmark readi
 readings. `v0.21.0` added two lanes off the board, one per upstream suite for the component model, read on macOS
 arm64 and held to the same exact bounds on CI's three platforms (ADRs 0169, 0172 and 0175). At `v0.22.0` the
 component-model suite's lane, at `fcdecfa3` (81 files, 1881 commands), reads 1112 pass, 0 fail, 384 unsupported and
-384 blocked, with no flaky row, and 1 fail in the files upstream excludes as not yet implemented
-(`values/post-return:309`). At `v0.21.0` it read 795 pass and 273 fail, with its one nondeterministic row failing.
+384 blocked, with no flaky row, and 1 fail in the files upstream's `nyi.txt` excludes, which *"land ahead of the
+implementation and fail for a while"* (`values/post-return:309`). At `v0.21.0` it read 795 pass and 273 fail, with its one nondeterministic row failing.
 wasi-testsuite's `wasm32-wasip3` lane, at `de056c60` (55 tests), reads 53 pass and 2 mapped failures, both upstream's:
 wasmtime fails them too. At `v0.21.0` it read 47 pass and 8 mapped. Every non-pass on both is a named refusal or a
 decline to a filed issue. Those are that release's figures, quoted from `CHANGELOG.md`. Run the board for current
