@@ -16,7 +16,7 @@ func describe(err error) string {
 	switch {
 	case err == nil:
 		return "ok"
-	case errors.Is(err, burroughs.ErrInstanceLocked): // component: an earlier trap locked it (also wraps a *Trap)
+	case errors.Is(err, burroughs.ErrInstanceLocked): // component: an earlier trap or decline locked it (wraps its cause)
 		return "locked"
 	case errors.As(err, &trap): // ran, then trapped: trap.Reason
 		return "trap: " + trap.Reason

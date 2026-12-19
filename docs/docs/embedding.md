@@ -4,8 +4,13 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.22.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.21.0` and `v0.22.0`, one non-test file in the
+*Written against `v0.23.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.22.0` and `v0.23.0`, two non-test files in the
+root package changed:** `burroughs.go`, whose `ErrInstanceLocked` now reads *"burroughs: the component instance is
+locked by an earlier trap or decline"*, with its doc saying a decline locks it too (ADR 0186), and `component.go`,
+which makes such a lock wrap its cause, and a decline's also `ErrUnsupported`, from both `Component.Call` and
+`ComponentConfig.Run` ([below](#errors)). `ErrInstanceLocked`'s identity is unchanged, so `errors.Is` holds as before,
+and the release adds no exported identifier. **Between `v0.21.0` and `v0.22.0`, one non-test file in the
 root package changed:** `component.go`, whose three load doors (`ComponentConfig.Run`,
 `ComponentConfig.LoadComponent` and `LoadComponent`) classify the new component validator's rejection as `ErrInvalid`
 (ADR 0177; [below](#loading)). The release adds no exported identifier. **Between `v0.20.0` and `v0.21.0`, one non-test file in the
@@ -370,11 +375,11 @@ all of GC's region, and #1138's stop latency for a large `array.new*` applies to
 
 **There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
 `FeatureStackSwitching`, a module using them is refused as `ErrGated`: on the core and `wasip1` paths, and since
-`v0.21.0` inside a component too (observed at `v0.22.0`, as at `v0.21.0`, with a GC struct type: `burroughs run`
+`v0.21.0` inside a component too (observed at `v0.23.0`, as at `v0.22.0`, with a GC struct type: `burroughs run`
 exits 6). Until `v0.21.0` the component path's error matched none of the sentinels and the CLI exited 1 (grave
 [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
-`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.22.0` through `burroughs
-run`, as at `v0.21.0`).
+`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.23.0` through `burroughs
+run`, as at `v0.22.0`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 
@@ -522,7 +527,8 @@ on an empty set never returns, as in the component model's pinned reference and 
 `v0.14.0` it could end the host process with Go's deadlock fatal
 ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128). ADR 0128 records a limit that comes with
 the repair: after a guest wait ends, an embedder program that later deadlocks outside any guest wait may hang for a
-while where it would have died with Go's fatal. **`v0.22.0` keeps this for every public call**, as `wasmtime run`
+while where it would have died with Go's fatal. **`v0.22.0` keeps this for every public call, and so does
+`v0.23.0`**, as `wasmtime run`
 does: its *"deadlock detected"* trap (ADR 0178) answers only a call marked exclusive, as wasmtime 49.0.3's
 `call_async` holds its store, and `Component.Call`, `ComponentConfig.Run` and `burroughs run` mark nothing. The
 upstream suite's lane makes such calls, through an internal package; the public API has no way to.
@@ -621,7 +627,12 @@ func (c *Component) Handler() http.Handler // since v0.16.0; see Serving HTTP, b
   suspends long enough to be cancelled.)*
 - **Traps lock the instance**, as they do in the component-model reference and in wasmtime. The trapping call
   returns its `*Trap`. Every later call returns `ErrInstanceLocked`, which wraps the same `*Trap` (observed). A call
-  already in flight on another goroutine ends with `ErrInstanceLocked` at its next suspension point.
+  already in flight on another goroutine ends with `ErrInstanceLocked` at its next suspension point. **Since
+  `v0.23.0` a decline locks it too** (ADR 0186): where a call from one component to another inside the instance
+  fails with something other than a trap or a lawful end, such as a construct the engine declines by name, the
+  instance is locked with that failure, where the caller used to be handed a return with no value. The error is
+  `ErrInstanceLocked` wrapping the failure, and a decline's also wraps `ErrUnsupported`, from `Component.Call` and
+  `ComponentConfig.Run` alike.
 - **An exit is reported as an exit** (since `v0.14.0`, [#1265](https://github.com/scttfrdmn/burroughs/issues/1265)).
   A call whose guest calls `wasi:cli/exit` returns an error that names the exit and its code, `component: the guest
   exited with code 7 (wasi:cli/exit)` (observed). Before, it read *"host function trapped: …"*. It is not a `*Trap`,
@@ -755,7 +766,7 @@ Every sentinel is matched with `errors.Is`. The wrapped message carries the deta
 | `ErrUnsupported` | the engine does not implement this, or an unknown `Feature`, or a `Feature` the path does not accept (since `v0.20.0`, `FeatureStackSwitching` on a component), or a component kind or form not modelled | load or point of use |
 | `ErrCancelled` | a `Component.Call` whose context was cancelled, after the task ended | component call |
 | `ErrComponentClosed` | a `Component.Call` after `Close` | component call |
-| `ErrInstanceLocked` | a `Component.Call` after an earlier trap. Wraps that `*Trap`. | component call |
+| `ErrInstanceLocked` | a `Component.Call` after an earlier trap, which it wraps as that `*Trap`; since `v0.23.0` also after a cross-component callee's decline or engine error, which it wraps, with `ErrUnsupported` for a decline (ADR 0186) | component call |
 | `ErrCloseIncomplete` | `Close` hit its bound with calls, or requests its `Handler` serves, still cancelling; since `v0.18.0` also an `Instance.Close` or `WASIP1Process.Close` that reached its bound | `Close` |
 | `ErrThreadFault` | since `v0.18.0`: a trap ended a thread the guest started. Wraps that `*Trap`. | `WASIP1Config.Run`, `WASIP1Process.Fault` and `Join` |
 | `ErrTerminated` | since `v0.18.0`: a call, `_start` or a thread that `Close` ended while it ran | `Instance.Call`, `WASIP1Process.Wait` and `Join` |

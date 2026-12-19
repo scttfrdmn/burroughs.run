@@ -45,7 +45,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.22.0` (the release quoted below, when this page was last re-read):
+As of `v0.23.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -66,12 +66,16 @@ As of `v0.22.0` (the release quoted below, when this page was last re-read):
   values. The async component ABI, cancellation through `context`, and `wasi:cli/run` worlds work. Since
   `v0.13.0`, a component whose core module the spec rejects is refused at load, not run, and since `v0.22.0` so is a
   component that breaks one of the component model's own validation rules or its binary grammar (`ErrInvalid`). Since
-  `v0.21.0`, a component gets the environment `--env` or `ComponentConfig.Env` gives it, and none by default.
+  `v0.21.0`, a component gets the environment `--env` or `ComponentConfig.Env` gives it, and none by default. Since
+  `v0.23.0`, a guest defines its own resources, a nested component type is read and judged, `thread.yield` and the
+  sync stream copy run, and a stream or future end crosses a call from one component to another.
 - **Both upstream suites for the component model are read** (since `v0.21.0`): WebAssembly/component-model's `test/`,
   every directory of it, and wasi-testsuite's `wasm32-wasip3` tests, each on a lane where every non-pass is mapped to
   a named refusal or a filed defect. **Since `v0.22.0` neither lane has a wrong answer in a default-on gate:** the
   component-model lane has no failing row outside the files upstream itself excludes, and the WASI 0.3 lane's two
-  failures are upstream's, which wasmtime fails too. What the lanes still decline is on the [known limits page](docs/limits-and-status.md), each with its issue.
+  failures are upstream's, which wasmtime fails too. **`v0.23.0` shuts six async divergences found off the lanes'
+  rows**, each against wasmtime 49.0.3's answer, and the component-model lane's declined rows fall from 243 to 71.
+  What the lanes still decline is on the [known limits page](docs/limits-and-status.md), each with its issue.
 - **WASI 0.3 is served to a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets`
   TCP and name lookup, and since `v0.16.0` `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP. Each grant
   is denied unless given: a directory with `--dir` (read-only) or `--scratch` (writable), the network with
@@ -113,8 +117,11 @@ As of `v0.22.0` (the release quoted below, when this page was last re-read):
   `v0.21.0` was v3's instruments: both upstream suites read and mapped, with wrong answers in default-on gates still
   mapped rather than repaired (272 component-model rows to three defects and one row that passed or failed by run; 7
   WASI 0.3 tests to six defects). **`v0.22.0` repairs them,** and all five of v3's closing conditions are read as met
-  against main on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687). Moving the phase line is Scott's, and it
-  has not moved. No gate flips in either release. v2, stack switching, ran from 2026-12-04. **`v0.19.0` was v2's engine half:** the
+  against main on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687). Scott held the line at v3 for
+  `v0.23.0`, which repairs six async divergences found off the lanes' rows and builds the five largest declines, and
+  the five conditions are read as met again on [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). What
+  follows v3 is set out for his ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777). Moving the
+  phase line is Scott's, and it has not moved. No gate flips in any of the three releases. v2, stack switching, ran from 2026-12-04. **`v0.19.0` was v2's engine half:** the
   stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, and its own suite
   is green on its lane. To make a continuation capturable, Wasm calls stopped recursing on the Go stack (ADR 0162),
   which is on by default; what a guest observes is unchanged. **`v0.20.0` is v2's consumer:** a `wasip1` guest

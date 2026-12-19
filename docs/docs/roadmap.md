@@ -6,7 +6,7 @@ wip: true
 
 ***Subject to change**. This page states only what is decided or scheduled, without dates.
 The authority is the GitHub tracker: milestones are the phase ladder, and an issue joins a milestone when it is
-scheduled, not when it is filed. Read on 2026-12-17, after `v0.22.0`.*
+scheduled, not when it is filed. Read on 2026-12-19, after `v0.23.0`.*
 
 ## The phase ladder
 
@@ -17,7 +17,7 @@ The project moves through a sequence of artifacts. Each rung corresponds to sect
 | **v0**: interpreter | — | decoder, internal form, validator, interpreter; the MVP core suite green; every Wasm 3.0 gate present with its default a recorded decision | **done**, at `v0.4.0` |
 | **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **done**, closed with `v0.18.0`. Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`. Since `v0.18.0` a host joins, fault-checks, stops, resumes and closes the threads a `wasip1` guest starts, and a core `Instance` has the same lifecycle; host-started threads and embedder host functions are not built, by Scott's ruling on #657. **`v0.18.0` discharged its closing conditions**, and its milestone, `v1 threads + safepoints`, is closed. |
 | **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | **done**, closed with `v0.20.0`: v2 was the phase from 2026-12-04 to 2026-12-11. **Its engine half is built in `v0.19.0`**: the stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default, and its own suite is green on its lane. Contract §7 S-1, S-2 and S-3 are witnessed behind the gate, and §10.5 is resolved (ADR 0165). Wasm calls no longer recurse on the Go stack (ADR 0162), which is on by default. **Its consumer is reached in `v0.20.0`**: a `wasip1` guest reaches the gate by naming `FeatureStackSwitching` (ADR 0166), and Go programs built by the Phase 4 fork under `burroughsswitch` park their goroutines through `switch` on that path, across agents (ADR 0167). No gate flips. **`v0.20.0` discharged its closing conditions**, read against main on [#1570](https://github.com/scttfrdmn/burroughs/issues/1570). Scott's ruling on [#1598](https://github.com/scttfrdmn/burroughs/issues/1598) counts S-3, the walk, as held by the engine's own map, and he moved the phase line to v3 on 2026-12-11 (ADR 0168). Its milestone, `v2 stack switching`, is closed. |
-| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | **current phase**, since 2026-12-11 on Scott's word (ADR 0168). Its artifacts were built ahead of the phase line, by decision doc. **Its closing conditions are set on the `v0.21.0` plan** ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617), with Scott's answer *"Read and mapped"*). Two of them were not met at `v0.21.0`, and **since `v0.22.0` all five are read as met against main** on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687): it repaired the lanes' wrong answers in default-on gates ([below](#done-in-v0220-the-lanes-wrong-answers-repaired)). Moving the phase line is Scott's, and it has not moved. The component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. Since `v0.18.0`, contract §10.4 is resolved: H-3's guest-visible cancel, its MAY, is the Component Model's own `subtask.cancel`, which the contract calls v3's. Since `v0.21.0`, both upstream suites for the component model are read on lanes with every non-pass mapped, each §6 clause is witnessed on a public path or recorded vacuous with its reason, and §10.2 is resolved (ADR 0173). Since `v0.22.0`, a component is validated at load (ADR 0177), and neither lane has a wrong answer in a default-on gate. |
+| **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | **current phase**, since 2026-12-11 on Scott's word (ADR 0168). Its artifacts were built ahead of the phase line, by decision doc. **Its closing conditions are set on the `v0.21.0` plan** ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617), with Scott's answer *"Read and mapped"*). Two of them were not met at `v0.21.0`, and **since `v0.22.0` all five are read as met against main** on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687): it repaired the lanes' wrong answers in default-on gates ([below](#done-in-v0220-the-lanes-wrong-answers-repaired)). Scott held the line at v3 for `v0.23.0`, which repaired six async divergences found off the lanes' rows and built the five largest declines ([below](#done-in-v0230-the-async-divergences-repaired-and-the-five-largest-declines-built)), and the five are read as met again on [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). Moving the phase line is Scott's, and it has not moved. The component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. Since `v0.18.0`, contract §10.4 is resolved: H-3's guest-visible cancel, its MAY, is the Component Model's own `subtask.cancel`, which the contract calls v3's. Since `v0.21.0`, both upstream suites for the component model are read on lanes with every non-pass mapped, each §6 clause is witnessed on a public path or recorded vacuous with its reason, and §10.2 is resolved (ADR 0173). Since `v0.22.0`, a component is validated at load (ADR 0177), and neither lane has a wrong answer in a default-on gate. Since `v0.23.0`, a guest defines its own resources, a nested component type is read, `thread.yield` and the sync stream copy run, and a stream or future end crosses between components. |
 
 Engine releases are `0.x` minors. A minor carries no milestone claim of its own: ADR 0004's 2026-08-28 amendment
 decoupled the digit from the milestone mapping, so what a release claims is written in its own changelog block.
@@ -25,17 +25,18 @@ decoupled the digit from the milestone mapping, so what a release claims is writ
 
 ## Next: not yet planned
 
-No milestone after `v0.22.0` exists on the tracker. `v0.22.0` was cut on 2026-12-16
-([#1688](https://github.com/scttfrdmn/burroughs/issues/1688)). Its plan,
-[#1687](https://github.com/scttfrdmn/burroughs/issues/1687), repaired the lanes' wrong answers and carries the
-reading of v3's five closing conditions against main: all five are read as met. **Moving the phase line is Scott's,
-and it has not moved**, so the phase is still v3. Neither lane has a wrong answer in a default-on gate. What stays
-open is filed, and the async divergences in it are wrong answers found off the lanes' rows:
+No milestone after `v0.23.0` exists on the tracker. `v0.23.0` was cut on 2026-12-19
+([#1732](https://github.com/scttfrdmn/burroughs/issues/1732)). Its plan,
+[#1731](https://github.com/scttfrdmn/burroughs/issues/1731), repaired six async divergences and built the five
+largest declines, and carries the reading of v3's five closing conditions against main: all five are read as met
+again. **Moving the phase line is Scott's, and it has not moved**, so the phase is still v3. **What follows v3 is set
+out for his ruling** on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777), with four options: a compiler
+tier (§10.1), the Go port's host contract (§10.6), hardening (§1.4), or no new rung. Until he rules, no rung after v3
+is on this page. What stays open is filed:
 - **§10.6** ([#15](https://github.com/scttfrdmn/burroughs/issues/15)), milestone 5's one open issue, carried, with its
   trigger upstream;
-- **the component-model lane's declines**, each mapped to the filed defect whose repair would answer it, and **the
-  divergences the async slices found off the lane's rows** (#1662, #1717, #1720, #1723, #1724 and #1725), none of
-  them on a milestone ([Known limits](limits-and-status.md#limits-on-default-on-paths-from-v0220s-release-notes)).
+- **the component-model lane's declines**, each mapped to the filed defect whose repair would answer it, none of them
+  on a milestone ([Known limits](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes)).
 
 This page will name the next milestone when one is scheduled. Milestone 4 (`v2 stack
 switching`) is closed. Three of v2's issues stay open off it, each carried with its trigger: the component path's refusal of
@@ -45,6 +46,50 @@ switching`) is closed. Three of v2's issues stay open off it, each carried with 
 rulings of 2026-11-24 on `v0.16.0`'s plan stand: CM 0.3.1 is deferred *"to its own milestone once a Go guest needs
 one of its features"*, and whether `gate:cm-shared-memory` ever defaults on is left open, so until Scott decides, no
 flip is proposed.
+
+## Done in v0.23.0: the async divergences repaired, and the five largest declines built
+
+`v0.23.0` (tagged 2026-12-19) repairs six divergences the async slices had found off the lanes' rows, in the default-on
+`async` and `cm-threads` gates, and builds the five largest declines, on the plan
+[#1731](https://github.com/scttfrdmn/burroughs/issues/1731), approved by Scott in plan mode on 2026-12-17. Scott held
+the phase line at v3 for it. The component-model lane reads 1404 pass, 0 fail and 191 unsupported, where `v0.22.0`
+read 1112, 0 and 384, and its declined rows fall from 243 to 71. All five of v3's closing conditions are read as met
+again on #1731. No gate flips, and the default feature set does not move.
+
+- **The six divergences are shut** (D1 to D6), each with a witness that reads wasmtime 49.0.3's committed answer:
+  - a value lowered into a caller traps where the caller's realloc returns a misaligned or out-of-bounds pointer
+    ([#1662](https://github.com/scttfrdmn/burroughs/issues/1662));
+  - an async-typed sync lift holds its instance's exclusive hold until its implicit Thread exits (ADR 0184,
+    [#1724](https://github.com/scttfrdmn/burroughs/issues/1724));
+  - a switch in a callee's first segment runs the Thread it names under the caller's hold (ADR 0185,
+    [#1723](https://github.com/scttfrdmn/burroughs/issues/1723));
+  - a cross-component callee that declines or fails with an engine error locks the instance as a trap does (ADR 0186,
+    [#1717](https://github.com/scttfrdmn/burroughs/issues/1717));
+  - a callee that waits to enter runs its entry on a fresh chain, and a lent first segment's later segment is fenced
+    ([#1720](https://github.com/scttfrdmn/burroughs/issues/1720) and
+    [#1725](https://github.com/scttfrdmn/burroughs/issues/1725)).
+- **The cross-agent payload fixture's join is a stall bound** (H1,
+  [#1620](https://github.com/scttfrdmn/burroughs/issues/1620)), so a slow row under `-race` is not read as a lost
+  event.
+- **The five largest declines are built** (B1 to B5):
+  - a stream or future end of a number element crosses between components (ADR 0187,
+    [#1674](https://github.com/scttfrdmn/burroughs/issues/1674));
+  - guest-defined resources, with a destructor that runs as a sync call into the defining instance (ADR 0188,
+    [#1251](https://github.com/scttfrdmn/burroughs/issues/1251));
+  - a nested component type, and an instance type's core types and aliases
+    ([#1667](https://github.com/scttfrdmn/burroughs/issues/1667));
+  - `thread.yield` ([#1672](https://github.com/scttfrdmn/burroughs/issues/1672));
+  - the sync stream copy in both directions (ADR 0189, [#1272](https://github.com/scttfrdmn/burroughs/issues/1272)).
+- **Nine graves the new rows exposed are repaired,** each reachable before the release: #1734, #1757, #1760, #1765,
+  #1767, #1772, #1773, #1775 and #1778. A tenth, #1781, was found by the cut's own re-check and repaired before the
+  tag. A `Close` hang the repair's CI saw once is filed as #1783 and is
+  [on the limits list](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes).
+
+It adds no exported symbol. In the root package, `ErrInstanceLocked`'s message and doc widen to name a trap or a
+decline, on Scott's *"Lock, widen the text"*, and its identity is unchanged, so `errors.Is` holds as before; a lock a
+decline set wraps `ErrUnsupported` too, and `burroughs run` exits 5 for it. Every existing lane reads what it read at
+`v0.22.0`. What the lanes still decline is on
+[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes).
 
 ## Done in v0.22.0: the lanes' wrong answers repaired
 
@@ -85,8 +130,8 @@ set does not move.
 
 It adds no public API: the one non-test file in the root package that changed, `component.go`, classifies the
 validator's rejection as `ErrInvalid` at the three component load doors. Every existing lane reads what it read at
-`v0.21.0`. What the lanes still decline, and the divergences the slices found and filed, are on
-[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0220s-release-notes).
+`v0.21.0`. The divergences the slices found and filed are shut in `v0.23.0`, above, and what the lanes still
+decline is on [Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes).
 
 ## Done in v0.21.0: v3's instruments
 
@@ -379,7 +424,7 @@ exception handling have no `Feature` of their own: each is reachable only as tha
 
 ## Later
 
-- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.22.0` serves. What `v0.22.0` names as not yet
+- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.23.0` serves. What `v0.23.0` names as not yet
   reached includes a host-to-host stream copy, so a served response can be a body the host produced
   ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)). The Phase 4 fork's streaming and trailers, which
   `v0.16.0` named as not built, are built as its row F14, and `v0.17.0`'s C5 reads them. CM 0.3.1 is deferred

@@ -54,7 +54,7 @@ Notes on each line:
   restating the spec's rules.
 - **Gated** names the proposal. The module is well-formed, and a build with that gate on would run it. **The core
   path cannot turn GC or exception handling on.** Both are off by default, `Config` has no `Features`, and neither
-  proposal has a `Feature` of its own, so through `Instantiate` this result is still final in `v0.22.0`. Since
+  proposal has a `Feature` of its own, so through `Instantiate` this result is still final in `v0.23.0`. Since
   `v0.20.0` a `wasip1` guest gets both, only with stack switching, by naming `FeatureStackSwitching` (ADR 0166).
   Since `v0.21.0` a component whose core module uses either is refused as `ErrGated` too, where it matched no
   sentinel (grave [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)).
@@ -176,7 +176,9 @@ Its `main` runs `describe` over one error of each kind it can produce without fi
 
 **Order matters in the template in one place: test `ErrInstanceLocked` before the `*Trap` case.** A locked-instance error wraps the
 trap that caused the lock, so it also satisfies `errors.As(err, &trap)`. If the trap case came first, the locked case
-could never be reached.
+could never be reached. Since `v0.23.0` a lock can also come from a cross-component callee's decline (ADR 0186): that
+error wraps the decline and `ErrUnsupported` rather than a `*Trap`, and the locked case still catches it first. The
+CLI orders its cases the other way for that one, and exits 5.
 
 **Since `v0.18.0`, `ErrThreadFault` wraps a `*Trap` too**: a thread the guest started ended in a trap, which
 `WASIP1Config.Run` returns and `WASIP1Process.Fault` and `Join` report. A switch that must tell a thread's trap from
