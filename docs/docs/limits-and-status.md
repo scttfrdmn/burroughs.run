@@ -105,8 +105,10 @@ changelog block.
   on one lane (ADRs 0172 and 0175), and wasi-testsuite's `wasm32-wasip3` tests at de056c60 run against the
   `burroughs` CLI on another (ADR 0169). Every non-pass has a row in its lane's map, naming a filed issue or the
   ruling that keeps it refused. At `v0.23.0` the component-model lane reads 1404 pass, 0 fail, 191 unsupported and
-  285 blocked, with no row that passes or fails by run, and 1 fail in the files upstream's `nyi.txt` excludes, which
-  *"land ahead of the implementation and fail for a while"* (`values/post-return:309`). The WASI 0.3 lane reads 53 pass and 2 mapped failures, both upstream's:
+  285 blocked, with no row that passed or failed by run in the cut's runs, and 1 fail in the files upstream's `nyi.txt`
+  excludes, which *"land ahead of the implementation and fail for a while"* (`values/post-return:309`). Three rows were
+  found after the tag to fail by timing, and main repairs them
+  ([listed below](#limits-on-default-on-paths-from-v0230s-release-notes)). The WASI 0.3 lane reads 53 pass and 2 mapped failures, both upstream's:
   wasmtime fails them too. At `v0.22.0` the component-model lane read 1112 pass, 384 unsupported and 384 blocked, and
   at `v0.21.0` 795 pass and 273 fail, with the WASI 0.3 lane at 47 pass and 8 mapped; what repaired the difference is
   [under No longer limits](#no-longer-limits). The declines are
@@ -154,7 +156,9 @@ and #1725) and the five largest declines with #1666's (#1251, #1667, #1672, #127
 closed ([below](#no-longer-limits)). It adds the declines that building them handed on (#1776, #1763, #1747, #1759,
 #1746 and #1745), one property filed with no witness yet (#1768), and a `Close` hang seen once on CI (#1783). The
 release notes' Known limits for default-on paths cite forty-four of the forty-five. The forty-fifth, #1743, is a refusal their Fixed entry
-for #1723 names. The rest is `v0.22.0`'s list, with the declines' counts as the lane now reads them.
+for #1723 names. The rest is `v0.22.0`'s list, with the declines' counts as the lane now reads them. Four more were
+found after the tag, and are listed with that note: three wrong answers by timing, whose issues are closed because main
+repairs them (#1786, #1787 and #1789), and #1791, open.
 
 - **The component-model lane's declines, mapped,** each to the filed defect whose repair would answer it:
   - a sync lower of a cross-component async lift, 14 ([#1675](https://github.com/scttfrdmn/burroughs/issues/1675));
@@ -194,6 +198,25 @@ for #1723 names. The rest is `v0.22.0`'s list, with the declines' counts as the 
   [#1783](https://github.com/scttfrdmn/burroughs/issues/1783)). A nested instance's scheduler served a created Thread's
   exit report that carried no run slot. The path that sent it is not identified, and 1784 runs of the component-model
   lane did not reach it.
+- **Three wrong answers by timing, found after the tag and repaired on main** (new on the list after `v0.23.0`, in
+  the default-on `async` and `cm-threads` gates). `v0.23.0` carries each of them, and its release notes, written
+  before they were found, do not name them:
+  - an embedder's sync call that traps, or declines inside the guest, after readying a Thread could report that
+    Thread's later trap, under `ErrInstanceLocked`, rather than its own failure. Main's CI read it once, under `-race`: `async/during-sync-call-blocking-ops:239`
+    to :247 failed where the lane declines them ([#1786](https://github.com/scttfrdmn/burroughs/issues/1786), repaired
+    in [#1788](https://github.com/scttfrdmn/burroughs/pull/1788));
+  - a promote to a callback task's Thread at its YIELD arm could take the plain yield where it is declined, and trap.
+    `async/during-sync-scheduling-candidates:237` read so in 1 of 200 local lane runs under `-race`, and 4 of 800 on
+    janus ([#1787](https://github.com/scttfrdmn/burroughs/issues/1787), repaired in
+    [#1792](https://github.com/scttfrdmn/burroughs/pull/1792));
+  - a second call into an instance whose callee had exited without resolving could find the instance's hold still
+    taken, and trap. `async/exit-without-resolving:92` read so only with a 2 ms delay put into the engine, never in an
+    unmodified run ([#1789](https://github.com/scttfrdmn/burroughs/issues/1789), repaired in
+    [#1793](https://github.com/scttfrdmn/burroughs/pull/1793)).
+- **#1787's analog for an entry that waits** (new on the list after `v0.23.0`,
+  [#1791](https://github.com/scttfrdmn/burroughs/issues/1791)): the same misread of the instance's hold, for a target
+  that re-enters behind another task's hold. Main's repair of #1787 answers it by the same rule, and no test reaches it
+  yet.
 - **WASI 0.3, off the lane's tests** (new on the list in `v0.22.0`):
   - a `tcp-socket` closed by a failed connect answers `invalid-state`, where wasmtime answers the connect's error
     ([#1682](https://github.com/scttfrdmn/burroughs/issues/1682));
