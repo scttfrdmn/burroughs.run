@@ -68,7 +68,7 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   component that breaks one of the component model's own validation rules or its binary grammar (`ErrInvalid`). Since
   `v0.21.0`, a component gets the environment `--env` or `ComponentConfig.Env` gives it, and none by default. Since
   `v0.23.0`, a guest defines its own resources, a nested component type is read and judged, `thread.yield` and the
-  sync stream copy run, and a stream or future end crosses a call from one component to another.
+  sync stream copy run, and a stream or future end of a number element crosses a call from one component to another.
 - **Both upstream suites for the component model are read** (since `v0.21.0`): WebAssembly/component-model's `test/`,
   every directory of it, and wasi-testsuite's `wasm32-wasip3` tests, each on a lane where every non-pass is mapped to
   a named refusal or a filed defect. **Since `v0.22.0` neither lane has a wrong answer in a default-on gate:** the

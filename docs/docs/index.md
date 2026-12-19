@@ -4,7 +4,8 @@ wip: true
 
 # Burroughs user documentation
 
-*Written against `v0.23.0` (tagged 2026-12-19). Every example program, expected output and CLI transcript on these
+*Written against `v0.23.0` (tagged 2026-12-19; the release notes the home page quotes are dated 2026-12-18, the
+day they were written and authorised). Every example program, expected output and CLI transcript on these
 pages is included from this site's `examples/` directory, which the site's CI runs against the latest Burroughs
 release before anything publishes. A code block that is not run that way is labelled as a fragment.*
 

@@ -5,8 +5,8 @@ wip: true
 # CLI reference: `burroughs`
 
 *Written against `v0.23.0` from `cmd/burroughs/main.go`, `run.go` and `serve.go`. `v0.23.0` changed only a comment
-in `run.go`; what it changes for the CLI is that a lock a cross-component decline set exits 5, not 4
-([below](#exit-codes)). `v0.22.0` changed none of the three; what it changed for the CLI is what a component load
+in `run.go`; what it changes for the CLI is that a lock whose cause is an unsupported form, such as a cross-component
+callee's, exits 5, where a trap's lock still exits 4 ([below](#exit-codes)). `v0.22.0` changed none of the three; what it changed for the CLI is what a component load
 refuses (exit 3). `v0.21.0` changed
 `run.go` and `serve.go`: `--env` gives a component its environment, on `run`, where it was refused, and on `serve`, which gains it
 (ADR 0170, [#1621](https://github.com/scttfrdmn/burroughs/issues/1621)). `main.go` is as `v0.18.0` left it. Every
@@ -312,7 +312,7 @@ There is one table for the whole CLI, so `inspect`, `run` and `serve` mean the s
 | `2` | Wrong arguments to the CLI itself. | usage errors, refused flags |
 | `3` | The module was refused: malformed, invalid, declined under `--strict`, or **unlinkable** (an import nothing supplies). | `ErrMalformed`, `ErrInvalid`, `ErrDeclined`, `ErrUnlinkable` |
 | `4` | The module executed correctly and the program went wrong: a trap in a core module, a `wasip1` command or a component, a trap on a thread the guest started, or a component call refused because an earlier trap locked the instance. | `*Trap`, `ErrThreadFault`, `ErrInstanceLocked` |
-| `5` | The engine reached something it does not implement in this phase. An unrecognized `--features` name also lands here, and since `v0.23.0` so does a component call that a cross-component callee's decline locked the instance on, since that lock wraps `ErrUnsupported` (ADR 0186). | `ErrUnsupported` |
+| `5` | The engine reached something it does not implement in this phase. An unrecognized `--features` name also lands here. Since `v0.23.0` so does a component call refused because an unsupported form locked the instance, such as a cross-component callee's (ADR 0186), since that lock wraps `ErrUnsupported`. | `ErrUnsupported` |
 | `6` | The module is fine, but this build has that proposal's gate off. | `ErrGated` |
 | `7` | A component call the caller cancelled, or a call that `Close` ended. | `ErrCancelled`, `ErrTerminated` |
 | `8` | A call on a component or an instance that has been closed. | `ErrComponentClosed`, `ErrClosed` |

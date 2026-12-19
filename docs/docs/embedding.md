@@ -8,7 +8,7 @@ wip: true
 github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.22.0` and `v0.23.0`, two non-test files in the
 root package changed:** `burroughs.go`, whose `ErrInstanceLocked` now reads *"burroughs: the component instance is
 locked by an earlier trap or decline"*, with its doc saying a decline locks it too (ADR 0186), and `component.go`,
-which makes such a lock wrap its cause, and a decline's also `ErrUnsupported`, from both `Component.Call` and
+which makes such a lock wrap its cause, and a lock whose cause is an unsupported form also `ErrUnsupported`, from both `Component.Call` and
 `ComponentConfig.Run` ([below](#errors)). `ErrInstanceLocked`'s identity is unchanged, so `errors.Is` holds as before,
 and the release adds no exported identifier. **Between `v0.21.0` and `v0.22.0`, one non-test file in the
 root package changed:** `component.go`, whose three load doors (`ComponentConfig.Run`,
@@ -476,7 +476,9 @@ At load:
   malformed: a name with attributes, an inline value bound, a nested component type, an instance type's core type or
   non-type alias, and the fixed-length list, map and union valtypes
   ([#1636](https://github.com/scttfrdmn/burroughs/issues/1636)). A byte that is none of the format's forms is still
-  refused as malformed;
+  refused as malformed. **Since `v0.23.0`** a nested component type is read and judged, and so are an instance type's
+  core types and aliases ([#1667](https://github.com/scttfrdmn/burroughs/issues/1667)), so those three no longer
+  return `ErrUnsupported`; a core type in either that is neither a module type nor a function type still does;
 - **since `v0.22.0`**, a component the component model's own validation rules reject returns `ErrInvalid`, at all
   three load doors, where it loaded and ran (ADR 0177; [#1634](https://github.com/scttfrdmn/burroughs/issues/1634)
   and [#1635](https://github.com/scttfrdmn/burroughs/issues/1635)). The rules are the pinned spec's: names and their
@@ -533,13 +535,20 @@ does: its *"deadlock detected"* trap (ADR 0178) answers only a call marked exclu
 `call_async` holds its store, and `Component.Call`, `ComponentConfig.Run` and `burroughs run` mark nothing. The
 upstream suite's lane makes such calls, through an internal package; the public API has no way to.
 
-**A call between two components nested in one component carries a handle only by moving it**
+**A call between two components nested in one component carries a handle only by moving or lending it**
 ([#1281](https://github.com/scttfrdmn/burroughs/issues/1281), since `v0.14.0`). A top-level `own` of a host resource,
-as a parameter or a sync call's result, moves from the caller's table to the callee's. A signature carrying any other
-handle (a `borrow`, a `stream`, a `future`, an `error-context`, a guest resource's `own`, or a handle inside an
-aggregate), or any handle through the adapter or an async lower, is refused by name at the call, citing #1281; through `Component.Call` that refusal is `ErrUnsupported` (observed). Before, the
-handle crossed as a raw table index, and the callee read whatever its own table held at that index. Moving the rest
-is [#1317](https://github.com/scttfrdmn/burroughs/issues/1317). Since `v0.16.0`, such a caller is resolved at its
+as a parameter or a sync call's result, moves from the caller's table to the callee's. **Since `v0.23.0`** two more
+kinds cross: a top-level stream or future end of a number element moves, on the sync arm and at the callee's entry on
+the async arms (ADR 0187, [#1674](https://github.com/scttfrdmn/burroughs/issues/1674)), and a guest type's `own`
+crosses a sync call carrying its rep, with its `borrow` lent for the call (ADR 0188,
+[#1251](https://github.com/scttfrdmn/burroughs/issues/1251)). The rest is still refused by name at the call: a host
+resource's `borrow`, a handle nested in an aggregate, the async arms' handles past a parameter end, and `error-context`
+([#1317](https://github.com/scttfrdmn/burroughs/issues/1317)). Three more are declined to their own issues: a
+non-number element's end ([#1747](https://github.com/scttfrdmn/burroughs/issues/1747)), an async lower's stream or
+future result ([#1746](https://github.com/scttfrdmn/burroughs/issues/1746)), and a guest type's handle on an async
+call's arms ([#1763](https://github.com/scttfrdmn/burroughs/issues/1763)). Through `Component.Call` such a refusal is
+`ErrUnsupported`, whether or not it locked the instance (read from `Component.Call` at `v0.23.0`). Before `v0.14.0`, the
+handle crossed as a raw table index, and the callee read whatever its own table held at that index. Since `v0.16.0`, such a caller is resolved at its
 callee's `task.return` and the callee runs on to its exit, as the pin resolves it, and a callee's trap locks the
 store ([#1384](https://github.com/scttfrdmn/burroughs/issues/1384), ADR 0136). Before, a callee that returned and then
 waited for its caller deadlocked, and a callee's trap resolved its caller with nothing.
@@ -631,8 +640,8 @@ func (c *Component) Handler() http.Handler // since v0.16.0; see Serving HTTP, b
   `v0.23.0` a decline locks it too** (ADR 0186): where a call from one component to another inside the instance
   fails with something other than a trap or a lawful end, such as a construct the engine declines by name, the
   instance is locked with that failure, where the caller used to be handed a return with no value. The error is
-  `ErrInstanceLocked` wrapping the failure, and a decline's also wraps `ErrUnsupported`, from `Component.Call` and
-  `ComponentConfig.Run` alike.
+  `ErrInstanceLocked` wrapping the failure, from `Component.Call` and `ComponentConfig.Run` alike. A lock whose cause
+  is an unsupported form, whatever set it, also wraps `ErrUnsupported`.
 - **An exit is reported as an exit** (since `v0.14.0`, [#1265](https://github.com/scttfrdmn/burroughs/issues/1265)).
   A call whose guest calls `wasi:cli/exit` returns an error that names the exit and its code, `component: the guest
   exited with code 7 (wasi:cli/exit)` (observed). Before, it read *"host function trapped: …"*. It is not a `*Trap`,
@@ -766,7 +775,7 @@ Every sentinel is matched with `errors.Is`. The wrapped message carries the deta
 | `ErrUnsupported` | the engine does not implement this, or an unknown `Feature`, or a `Feature` the path does not accept (since `v0.20.0`, `FeatureStackSwitching` on a component), or a component kind or form not modelled | load or point of use |
 | `ErrCancelled` | a `Component.Call` whose context was cancelled, after the task ended | component call |
 | `ErrComponentClosed` | a `Component.Call` after `Close` | component call |
-| `ErrInstanceLocked` | a `Component.Call` after an earlier trap, which it wraps as that `*Trap`; since `v0.23.0` also after a cross-component callee's decline or engine error, which it wraps, with `ErrUnsupported` for a decline (ADR 0186) | component call |
+| `ErrInstanceLocked` | a `Component.Call` after an earlier trap, which it wraps as that `*Trap`; since `v0.23.0` it wraps the cause of any other lock too, such as a host function's failure, or a cross-component callee's unsupported form or engine error. A lock whose cause is an unsupported form, whatever set it, also wraps `ErrUnsupported` (ADR 0186) | component call |
 | `ErrCloseIncomplete` | `Close` hit its bound with calls, or requests its `Handler` serves, still cancelling; since `v0.18.0` also an `Instance.Close` or `WASIP1Process.Close` that reached its bound | `Close` |
 | `ErrThreadFault` | since `v0.18.0`: a trap ended a thread the guest started. Wraps that `*Trap`. | `WASIP1Config.Run`, `WASIP1Process.Fault` and `Join` |
 | `ErrTerminated` | since `v0.18.0`: a call, `_start` or a thread that `Close` ended while it ran | `Instance.Call`, `WASIP1Process.Wait` and `Join` |

@@ -132,9 +132,10 @@ happened. Decision 0029 records why running a partly unvalidated module is defen
 in the default feature set is known to trigger a decline, so you are unlikely to see one.
 
 Component calls add four more outcomes: **cancelled** (`ErrCancelled`, 7), **closed** (`ErrComponentClosed`, 8),
-**close incomplete** (`ErrCloseIncomplete`, 9) and **locked** (`ErrInstanceLocked`, 4 when a trap caused it; since
-`v0.23.0` a cross-component callee's decline locks it too, and that lock also wraps `ErrUnsupported`, so it exits 5,
-ADR 0186).
+**close incomplete** (`ErrCloseIncomplete`, 9) and **locked** (`ErrInstanceLocked`, 4 when a trap caused it). Since
+`v0.23.0` a cross-component callee that reaches an **unsupported** form locks it too, which the engine's message calls
+a *decline*. That is not the **declined** outcome above. A lock whose cause is an unsupported form, whatever set it,
+also wraps `ErrUnsupported`, so it exits 5 (ADR 0186).
 Since `v0.18.0` the lifecycle of a core `Instance` and of `WASIP1Config.Start`'s handle adds: **thread fault**
 (`ErrThreadFault` wrapping the thread's `*Trap`, 4), **terminated** (`ErrTerminated`, a call `Close` ended, 7),
 **closed** (`ErrClosed`, 8), **stop deadline** (`ErrStopDeadline`, 10) and **request refused** (`ErrStopInProgress`

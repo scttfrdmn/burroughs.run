@@ -147,13 +147,14 @@ changelog block.
 
 ## Limits on default-on paths (from v0.23.0's release notes)
 
-Forty-four issues, every one read open on 2026-12-19, and limits that have no issue of their own and are recorded by
+Forty-five issues, every one read open on 2026-12-19, and limits that have no issue of their own and are recorded by
 an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone. `v0.23.0` takes off
 `v0.22.0`'s list the six divergences its async slices had found off the lane's rows (#1662, #1717, #1720, #1723, #1724
 and #1725) and the five largest declines with #1666's (#1251, #1667, #1672, #1272 and #1674), all repaired or built and
 closed ([below](#no-longer-limits)). It adds the declines that building them handed on (#1776, #1763, #1747, #1759,
-#1746 and #1745), one property filed with no witness yet (#1768), and a `Close` hang seen once on CI (#1783). The rest
-is `v0.22.0`'s list, with the declines' counts as the lane now reads them.
+#1746 and #1745), one property filed with no witness yet (#1768), and a `Close` hang seen once on CI (#1783). The
+release notes' Known limits for default-on paths cite forty-four of the forty-five. The forty-fifth, #1743, is a refusal their Fixed entry
+for #1723 names. The rest is `v0.22.0`'s list, with the declines' counts as the lane now reads them.
 
 - **The component-model lane's declines, mapped,** each to the filed defect whose repair would answer it:
   - a sync lower of a cross-component async lift, 14 ([#1675](https://github.com/scttfrdmn/burroughs/issues/1675));
@@ -185,6 +186,10 @@ is `v0.22.0`'s list, with the declines' counts as the lane now reads them.
 - **A property with no witness yet** (new on the list in `v0.23.0`): a fenced Thread's reader, keyed by its caller's
   chain, admits the caller's own writer mid-segment through the re-entry rule. No row is known to reach it
   ([#1768](https://github.com/scttfrdmn/burroughs/issues/1768)).
+- **A first segment's switch to another task's implicit Thread is refused by name** (new on the list in `v0.23.0`,
+  [#1743](https://github.com/scttfrdmn/burroughs/issues/1743)). That Thread ends the chain by returning from its lift,
+  and it traps under #1743's reason, where wasmtime 49.0.3 reads 500. The release notes name it in #1723's Fixed entry
+  rather than under Known limits.
 - **A component's `Close` waited for ever once, on CI, and is not reproduced** (new on the list in `v0.23.0`,
   [#1783](https://github.com/scttfrdmn/burroughs/issues/1783)). A nested instance's scheduler served a created Thread's
   exit report that carried no run slot. The path that sent it is not identified, and 1784 runs of the component-model
@@ -389,11 +394,13 @@ complete.
   - an async-typed sync lift holds its instance's exclusive hold until its implicit Thread exits, so a second call
     waits to enter (ADR 0184, [#1724](https://github.com/scttfrdmn/burroughs/issues/1724));
   - a switch in a callee's first segment runs the Thread it names under the caller's hold, where it was refused by
-    name (ADR 0185, [#1723](https://github.com/scttfrdmn/burroughs/issues/1723));
+    name (ADR 0185, [#1723](https://github.com/scttfrdmn/burroughs/issues/1723)). A switch there to another task's
+    implicit Thread is still refused by name, [on the list above](#limits-on-default-on-paths-from-v0230s-release-notes)
+    ([#1743](https://github.com/scttfrdmn/burroughs/issues/1743));
   - a cross-component callee that declines or fails with an engine error locks the instance as a trap does, where it
     resolved its caller RETURNED with no value (ADR 0186, [#1717](https://github.com/scttfrdmn/burroughs/issues/1717)).
-    `ErrInstanceLocked`'s text names a trap or a decline, and a decline's lock wraps `ErrUnsupported` too, so `burroughs
-    run` exits 5 for it;
+    `ErrInstanceLocked`'s text names a trap or a decline, and a lock whose cause is an unsupported form, whatever set
+    it, wraps `ErrUnsupported` too, so `burroughs run` exits 5 for it;
   - a callee that waits to enter runs its entry on a fresh chain, and a lent first segment's wait is followed by a
     fenced later segment, so its caller resumes only between the callee's segments
     ([#1720](https://github.com/scttfrdmn/burroughs/issues/1720) and
@@ -411,7 +418,7 @@ complete.
     form ([#1389](https://github.com/scttfrdmn/burroughs/issues/1389)'s item 1);
   - a stream or future end of a number element crossing between components (ADR 0187,
     [#1674](https://github.com/scttfrdmn/burroughs/issues/1674)).
-- **Nine graves the new rows exposed are repaired,** each reachable before `v0.23.0`: #1734, #1757, #1760, #1765,
+- **Nine graves the new rows exposed are repaired,** each reachable on main before `v0.23.0`: #1734, #1757, #1760, #1765,
   #1767, #1772, #1773, #1775 and #1778. A tenth, #1781, was found by the cut's own re-check and repaired before the
   tag: the scheduler panicked when `Close`'s sweep killed a Thread it had just requeued.
 - **The cross-agent payload fixture's join is a stall bound**

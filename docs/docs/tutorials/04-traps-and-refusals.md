@@ -176,9 +176,10 @@ Its `main` runs `describe` over one error of each kind it can produce without fi
 
 **Order matters in the template in one place: test `ErrInstanceLocked` before the `*Trap` case.** A locked-instance error wraps the
 trap that caused the lock, so it also satisfies `errors.As(err, &trap)`. If the trap case came first, the locked case
-could never be reached. Since `v0.23.0` a lock can also come from a cross-component callee's decline (ADR 0186): that
-error wraps the decline and `ErrUnsupported` rather than a `*Trap`, and the locked case still catches it first. The
-CLI orders its cases the other way for that one, and exits 5.
+could never be reached. Since `v0.23.0` a lock can also come from a cross-component callee that reaches an unsupported
+form (ADR 0186). The engine's message calls that a *decline*, though it is not the `ErrDeclined` outcome above. Such an
+error wraps its cause and `ErrUnsupported` rather than a `*Trap`, and the locked case still catches it first. The CLI
+tests `ErrUnsupported` before the lock, so it exits 5 for such a lock.
 
 **Since `v0.18.0`, `ErrThreadFault` wraps a `*Trap` too**: a thread the guest started ended in a trap, which
 `WASIP1Config.Run` returns and `WASIP1Process.Fault` and `Join` report. A switch that must tell a thread's trap from
