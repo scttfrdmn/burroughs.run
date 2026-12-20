@@ -16,7 +16,7 @@ runtime needs from a host. Any guest that conforms to the spec should run correc
 is how that is checked. Where a design choice has to favour one kind of guest, it favours Go.
 
 The pipeline is decoder, then internal form, then validator, then interpreter. **There is no compiler**, and none is
-on the published roadmap.
+on the published ladder. A compiler tier is the candidate for the rung after v4, drawn only when Scott rules on it.
 
 ## Status at v0.23.0, in one screen
 

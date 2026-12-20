@@ -36,7 +36,8 @@ guest code at once on OS threads, and garbage collection across them.**
   checked. Where a design tradeoff exists, the choice that favours Go wins, in API surface and optimization
   priorities, never in correctness.
 - **An interpreter.** The pipeline is decoder, internal form, validator, interpreter. There is no compiler, and none
-  is on the roadmap.
+  is on the roadmap's ladder. A compiler tier is the candidate for the rung after v4, and is drawn only when Scott
+  rules on it.
 - **A research engine first.** Production hardening against hostile modules is a stated non-goal of the current
   contract (v0.1).
 
@@ -113,17 +114,22 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   (64-bit) are built and tested; Windows
   runs the tests in a separate CI workflow as a measurement, not a gate, and is unsupported. Since `v0.18.0` a linear
   memory reserves address space on Windows too.
-- **The phase.** Burroughs is in v3, component model and WASI 0.3, since Scott moved the phase line on 2026-12-11,
-  after `v0.20.0` discharged v2's closing conditions (ADR 0168). v3's artifacts were built ahead of the line. **Its
+- **The phase.** Burroughs is in v4, the Go port's host contract, since Scott moved the phase line on 2026-12-19,
+  ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) after the `v0.23.0` cut (ADR 0190). v4 answers
+  contract §10.6 clause by clause. A clause of §§2–8 is a reference host requirement when three things hold: a Go
+  program the Phase 4 fork builds exercises it on a public path, judged by stock Go's output; the witness shows the
+  clause was reached; and every other mechanism a Go port could use instead is ruled out with its reason. Otherwise it is a Burroughs
+  extension, recorded with its reason. v4's plan is not yet written, and no clause is classified yet.
+  v3, component model and WASI 0.3, ran from 2026-12-11, after `v0.20.0` discharged v2's closing conditions (ADR
+  0168). v3's artifacts were built ahead of the line. **Its
   closing conditions are set on `v0.21.0`'s plan** ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617)).
   `v0.21.0` was v3's instruments: both upstream suites read and mapped, with wrong answers in default-on gates still
   mapped rather than repaired (272 component-model rows to three defects and one row that passed or failed by run; 7
   WASI 0.3 tests to six defects). **`v0.22.0` repairs them,** and all five of v3's closing conditions are read as met
   against main on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687). Scott held the line at v3 for
   `v0.23.0`, which repairs six async divergences found off the lanes' rows and builds the five largest declines, and
-  the five conditions are read as met again on [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). What
-  follows v3 is set out for his ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777). Moving the
-  phase line is Scott's, and it has not moved. No gate flips in any of the three releases. v2, stack switching, ran from 2026-12-04. **`v0.19.0` was v2's engine half:** the
+  the five conditions are read as met again on [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). No gate
+  flips in any of the three releases, and none flipped with the move to v4. v2, stack switching, ran from 2026-12-04. **`v0.19.0` was v2's engine half:** the
   stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, and its own suite
   is green on its lane. To make a continuation capturable, Wasm calls stopped recursing on the Go stack (ADR 0162),
   which is on by default; what a guest observes is unchanged. **`v0.20.0` is v2's consumer:** a `wasip1` guest
@@ -137,6 +143,9 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   map.
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
+
+The release notes below are `v0.23.0`'s, quoted from the tag. Their last word on the phase, that the rung after v3
+waits on Scott's ruling, was true when the tag was cut. He ruled on 2026-12-19, and the phase is now v4 (ADR 0190).
 
 --8<-- "generated/release.md"
 

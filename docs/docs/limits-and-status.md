@@ -6,12 +6,23 @@ wip: true
 
 *This list is as of `v0.23.0` (tagged 2026-12-19). It is drawn from that release's **Known limits** in
 `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
-marked. The issue states were read from GitHub's issues API on 2026-12-19. For anything later, check the newest
-release block in `CHANGELOG.md`.*
+marked. The issue states were read from GitHub's issues API on 2026-12-19. The *Phase* section, and the §10.6 entry,
+were read again on 2026-12-20, after the move to v4. For anything later, check the newest release block in
+`CHANGELOG.md`.*
 
 ## Phase
 
-Burroughs is in **v3, the component-model and WASI 0.3 phase**, since 2026-12-11, on Scott's word after `v0.20.0`
+Burroughs is in **v4, the Go port's host contract**, since 2026-12-19, on Scott's word after `v0.23.0` (ADR 0190,
+[recorded on #1777](https://github.com/scttfrdmn/burroughs/issues/1777#issuecomment-7882910349)). v4 answers contract
+§10.6: which clauses of §§2–8 a Go port requires of its host, and which stay Burroughs extensions. A clause is a
+requirement only when a Go program the Phase 4 fork builds exercises it on a public path, judged by stock Go's output,
+the witness shows the clause was reached, and every other mechanism a Go port could use instead is ruled out with its
+reason ([amended before the ADR merged](https://github.com/scttfrdmn/burroughs/issues/1777#issuecomment-7893188517)). v4's
+plan is not yet written, and no clause is classified yet, so nothing on this page is a v4 limit.
+Milestone 23 (`v4 Go port host contract`) holds §10.6's own decision
+([#15](https://github.com/scttfrdmn/burroughs/issues/15)).
+
+v3, **the component-model and WASI 0.3 phase**, ran from 2026-12-11 to 2026-12-19, on Scott's word after `v0.20.0`
 (ADR 0168, [recorded on #1598](https://github.com/scttfrdmn/burroughs/issues/1598#issuecomment-7640520915)). v3's
 artifacts were built ahead of the phase line, and its closing conditions are on the v0.21.0 plan
 ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617)), on Scott's answer *"Read and mapped"*. **`v0.21.0` was
@@ -23,10 +34,10 @@ the component-model lane has no failing row outside the files upstream itself ex
 fails by run, and the WASI 0.3 lane's two failures are upstream's. All five of v3's closing conditions are read as met
 against main on #1687. Scott held the line at v3 for one more release, and **`v0.23.0` repairs six async divergences
 found off the lanes' rows and builds the five largest declines**, on the plan
-[#1731](https://github.com/scttfrdmn/burroughs/issues/1731). The conditions are read as met again on #1731, and the
-options for the rung after v3 are on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777), for Scott's ruling.
-**Moving the phase line is Scott's, and it has not moved.** Milestone 5 holds one open issue, §10.6
-([#15](https://github.com/scttfrdmn/burroughs/issues/15)). No gate flips in any of the three releases. v2, the stack-switching
+[#1731](https://github.com/scttfrdmn/burroughs/issues/1731). The conditions are read as met again on #1731, and
+Scott's ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) drew the rung after v3 and moved the
+line to it. Milestone 5 is closed, its last open issue moved to milestone 23. No gate flips in any of the three
+releases, and none flipped with the move. v2, the stack-switching
 phase, ran from 2026-12-04, on Scott's word after `v0.18.0` (ADR 0161,
 [recorded on #1514](https://github.com/scttfrdmn/burroughs/issues/1514#issuecomment-7431147624)). **`v0.19.0` was
 v2's engine half**, on the plan [#1517](https://github.com/scttfrdmn/burroughs/issues/1517): the stack-switching
@@ -241,8 +252,9 @@ repairs them (#1786, #1787 and #1789), #1791, open, and two failures CI read onc
 - **Contract §6:** R-1's cross-agent wake and R-4's append are reached only with `gate:cm-shared-memory` on, which
   ADR 0129 says may never flip. R-3's witness uses a host-written payload, because no guest on the default path
   starts a second agent.
-- **§10.6, `GOOS=wasip3` ABI negotiation,** is open ([#15](https://github.com/scttfrdmn/burroughs/issues/15)). Its
-  trigger is upstream, in the Go project's issue 77141.
+- **§10.6, `GOOS=wasip3` ABI negotiation,** is open ([#15](https://github.com/scttfrdmn/burroughs/issues/15)). At
+  the tag its trigger was upstream, in the Go project's issue 77141. Since 2026-12-19 it is scheduled, as the first
+  decision of v4 on milestone 23 (ADR 0190, [above](#phase)).
 
 - **Shutdown** (new in `v0.18.0`):
   - **One host wait `Close` cannot end is named** (contract §2 T-5.4, ADR 0158): a path that `Stat`s as a regular
@@ -817,5 +829,6 @@ complete.
   gate, which stays off by default; the component path refuses the capability until ADR 0164 (f)'s question is answered
   ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592),
   [above](#behind-gatestack-switching-off-by-default)).
-- **A compiler.** No rung of the ladder adds one.
+- **A compiler.** No rung of the ladder adds one. A compiler tier (contract §10.1) is the candidate for the rung after
+  v4, and is not drawn until Scott rules on it (ADR 0190).
 - **Production hardening against hostile modules** is a stated non-goal of contract v0.1 (§1.4).
