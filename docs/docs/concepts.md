@@ -170,8 +170,9 @@ arm64 and held to the same exact bounds on CI's three platforms (ADRs 0169, 0172
 component-model suite's lane, at `fcdecfa3` (81 files, 1881 commands), reads 1404 pass, 0 fail, 191 unsupported and
 285 blocked, with no flaky row in the cut's runs, and 1 fail in the files upstream's `nyi.txt` excludes, which *"land
 ahead of the implementation and fail for a while"* (`values/post-return:309`). Three of its rows were found after the
-tag to fail by timing, and main repairs them (#1786, #1787 and #1789,
-[on the limits page](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes)). At `v0.22.0` it read 1112 pass, 384 unsupported
+tag to fail by timing, and main repairs them (#1786, #1787 and #1789). A fourth, `async/cancel-targeted-resume:97`, hung
+once on CI, and no other run has reproduced it (#1795). All four are
+[on the limits page](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes). At `v0.22.0` it read 1112 pass, 384 unsupported
 and 384 blocked, and at `v0.21.0` 795 pass and 273 fail, with its one nondeterministic row failing.
 wasi-testsuite's `wasm32-wasip3` lane, at `de056c60` (55 tests), reads 53 pass and 2 mapped failures, both upstream's:
 wasmtime fails them too. At `v0.21.0` it read 47 pass and 8 mapped. Every non-pass on both is a named refusal or a

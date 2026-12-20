@@ -76,8 +76,8 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   lane's two failures are upstream's, which wasmtime fails too. **`v0.23.0` shuts six async divergences found off the
   lanes' rows**, each against wasmtime 49.0.3's answer, and the component-model lane's declined rows fall from 243 to
   71. After its tag, three of the lane's rows were found to fail by timing, one of them once on main's CI, and main
-  repairs all three. What the lanes still decline, and those three, are on the
-  [known limits page](docs/limits-and-status.md), each with its issue.
+  repairs all three. A fourth hung once on CI, and no other run has reproduced it. What the lanes still decline, and
+  those four, are on the [known limits page](docs/limits-and-status.md), each with its issue.
 - **WASI 0.3 is served to a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets`
   TCP and name lookup, and since `v0.16.0` `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP. Each grant
   is denied unless given: a directory with `--dir` (read-only) or `--scratch` (writable), the network with

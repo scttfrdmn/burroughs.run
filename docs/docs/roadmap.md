@@ -83,10 +83,10 @@ again on #1731. No gate flips, and the default feature set does not move.
   - the sync stream copy in both directions (ADR 0189, [#1272](https://github.com/scttfrdmn/burroughs/issues/1272)).
 - **Nine graves the new rows exposed are repaired,** each reachable on main before the release: #1734, #1757, #1760, #1765,
   #1767, #1772, #1773, #1775 and #1778. A tenth, #1781, was found by the cut's own re-check and repaired before the
-  tag. A `Close` hang the repair's CI saw once is filed as #1783 and is
+  tag. A `Close` hang the repair's CI saw once was filed as #1783, and is
   [on the limits list](limits-and-status.md#limits-on-default-on-paths-from-v0230s-release-notes).
-- **Three graves found after the tag are repaired on main, for the next release:** #1786, #1787 and #1789, each a
-  wrong answer by timing that `v0.23.0` carries. They are on the same list.
+- **Four graves are repaired on main after the tag, for the next release:** #1786, #1787 and #1789, each a wrong
+  answer by timing that `v0.23.0` carries, and #1783's `Close` hang. They are on the same list.
 
 It adds no exported symbol to the public package. In the root package, `ErrInstanceLocked`'s message and doc widen to name a trap or a
 decline, on Scott's *"Lock, widen the text"*, and its identity is unchanged, so `errors.Is` holds as before; a lock whose

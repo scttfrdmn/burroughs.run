@@ -149,16 +149,17 @@ changelog block.
 
 ## Limits on default-on paths (from v0.23.0's release notes)
 
-Forty-five issues, every one read open on 2026-12-19, and limits that have no issue of their own and are recorded by
+Forty-five issues, every one read open on 2026-12-19 (#1783 is closed since, repaired on main), and limits that have no issue of their own and are recorded by
 an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone. `v0.23.0` takes off
 `v0.22.0`'s list the six divergences its async slices had found off the lane's rows (#1662, #1717, #1720, #1723, #1724
 and #1725) and the five largest declines with #1666's (#1251, #1667, #1672, #1272 and #1674), all repaired or built and
 closed ([below](#no-longer-limits)). It adds the declines that building them handed on (#1776, #1763, #1747, #1759,
 #1746 and #1745), one property filed with no witness yet (#1768), and a `Close` hang seen once on CI (#1783). The
 release notes' Known limits for default-on paths cite forty-four of the forty-five. The forty-fifth, #1743, is a refusal their Fixed entry
-for #1723 names. The rest is `v0.22.0`'s list, with the declines' counts as the lane now reads them. Four more were
+for #1723 names. The rest is `v0.22.0`'s list, with the declines' counts as the lane now reads them. Six more were
 found after the tag, and are listed with that note: three wrong answers by timing, whose issues are closed because main
-repairs them (#1786, #1787 and #1789), and #1791, open.
+repairs them (#1786, #1787 and #1789), #1791, open, and two failures CI read once and no other run has reproduced
+(#1795 and #1797), open.
 
 - **The component-model lane's declines, mapped,** each to the filed defect whose repair would answer it:
   - a sync lower of a cross-component async lift, 14 ([#1675](https://github.com/scttfrdmn/burroughs/issues/1675));
@@ -194,10 +195,23 @@ repairs them (#1786, #1787 and #1789), and #1791, open.
   [#1743](https://github.com/scttfrdmn/burroughs/issues/1743)). That Thread ends the chain by returning from its lift,
   and it traps under #1743's reason, where wasmtime 49.0.3 reads 500. The release notes name it in #1723's Fixed entry
   rather than under Known limits.
-- **A component's `Close` waited for ever once, on CI, and is not reproduced** (new on the list in `v0.23.0`,
-  [#1783](https://github.com/scttfrdmn/burroughs/issues/1783)). A nested instance's scheduler served a created Thread's
-  exit report that carried no run slot. The path that sent it is not identified, and 1784 runs of the component-model
-  lane did not reach it.
+- **A component's `Close` could wait for ever, and main repairs it** (new on the list in `v0.23.0`,
+  [#1783](https://github.com/scttfrdmn/burroughs/issues/1783), repaired in
+  [#1796](https://github.com/scttfrdmn/burroughs/pull/1796)). `v0.23.0` carries it. A created Thread whose call had
+  re-entered its instance could end holding no run slot, when Close killed the re-entered task, and its exit still
+  reported a handoff carrying one. The scheduler then waited for a slot nobody held. CI read it once, and janus 3 times
+  in about 4000 lane runs under `-race`, at `async/reentrance.wast`'s Close. No row's answer is affected: the hang
+  comes after its file's last verdict.
+- **Two failures CI read once, and no other run has reproduced** (new on the list after `v0.23.0`, in the default-on
+  `async` gate):
+  - a call of `async/cancel-targeted-resume:97`'s `run` did not answer within the lane's 2 s bound, under `-race` on
+    `ubuntu-24.04`. It passed in about 4000 janus lane runs and 980 local ones
+    ([#1795](https://github.com/scttfrdmn/burroughs/issues/1795));
+  - in a witness of an entry waiting behind a suspended holder, one of the two callees' calls returned before Close,
+    under `-race` on `ubuntu-24.04-arm`. It passed in 4000 local runs
+    ([#1797](https://github.com/scttfrdmn/burroughs/issues/1797)).
+
+  Main's tests now print every goroutine at both failures, so the next sighting carries its stacks.
 - **Three wrong answers by timing, found after the tag and repaired on main** (new on the list after `v0.23.0`, in
   the default-on `async` and `cm-threads` gates). `v0.23.0` carries each of them, and its release notes, written
   before they were found, do not name them:
