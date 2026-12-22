@@ -164,9 +164,10 @@ The [known limits page](docs/limits-and-status.md) has the details, with issue n
 
 The release notes below are `v0.24.0`'s, quoted from the tag. Their last word on the phase, that moving the line is
 Scott's, still holds when this page was re-read: the phase is v4, and milestone 25 (`v5 compiler tier`) holds no
-issue. Three of the block's statements are wrong, and it is left as tagged: three graves, not four, were found on main
-after the `v0.23.0` tag, since #1783 was filed before it; the witnesses are W2 to W6 and W8, not "W2 to W8"; and the
-B1 entry's count of rows that pass is wrong.
+issue. Three of the block's statements are wrong, and they are corrected on main's CHANGELOG under a marker
+([#1839](https://github.com/scttfrdmn/burroughs/issues/1839)), with the tag's copy, quoted here, unchanged. Three
+graves, not four, were found on main after the `v0.23.0` tag, since #1783 was filed before it. The witnesses are W2
+to W6 and W8, not "W2 to W8". #1791 is a property with no witness yet, not a live defect.
 
 --8<-- "generated/release.md"
 
