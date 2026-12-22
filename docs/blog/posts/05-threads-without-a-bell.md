@@ -1,6 +1,7 @@
 ---
 date: 2026-09-07
 slug: threads-without-a-bell
+description: "v1: OS threads, futexes, safepoints and a stop-the-world"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

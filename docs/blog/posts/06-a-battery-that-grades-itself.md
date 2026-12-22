@@ -1,6 +1,7 @@
 ---
 date: 2026-10-26
 slug: a-battery-that-grades-itself
+description: 'The §4 litmus battery, written before the mechanism, and what "v1.0.0" honestly requires'
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

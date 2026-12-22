@@ -1,6 +1,7 @@
 ---
 date: 2026-10-26
 slug: whats-next
+description: "The later rungs, the contract clauses not yet built, and the distance to v1.0.0"
 categories: [Building Burroughs]
 written: 2026-10-29
 ---

@@ -47,10 +47,14 @@ plugins:
       archive: false
       categories: true
       pagination_per_page: 10
+      # The index pages' table of contents lists the posts on that page by title.
+      blog_toc: true
 
 hooks:
   - hooks/wip.py
   - hooks/dated.py
+  # The posts table on blog/index.md and blog/all-posts.md is generated from the posts (#1842).
+  - hooks/postindex.py
 
 nav:
   - Home: index.md
@@ -72,6 +76,7 @@ nav:
       - Working on Burroughs: docs/working-on-burroughs.md
   - Blog:
       - blog/index.md
+      - All posts: blog/all-posts.md
 
 extra_css:
   - stylesheets/extra.css

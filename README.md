@@ -16,11 +16,13 @@ disagree, the engine wins; every page is marked work in progress.
 | `requirements.in`, `requirements.txt` | the MkDocs toolchain; `requirements.txt` pins every package by version and hash |
 | `docs/index.md` | the landing page; it includes `generated/release.md` |
 | `docs/docs/` | the user documentation (getting started, CLI, embedding, tutorials, concepts, limits, roadmap) |
-| `docs/blog/` | the blog: `index.md` (the series index) and `posts/` |
+| `docs/blog/` | the blog: `index.md` (the series front page), `all-posts.md` (every post, in order) and `posts/`, each post with `written:` and `description:` front matter |
 | `docs/CNAME` | the custom domain, `burroughs.run` |
 | `docs/stylesheets/extra.css` | the shared visual tokens (Atkinson Hyperlegible, indigo brand, slate neutrals) |
 | `overrides/main.html` | loads Mermaid pinned by exact version and Subresource Integrity |
 | `hooks/wip.py` | adds the "work in progress" banner to pages with `wip: true` |
+| `hooks/dated.py` | adds the "A dated record" banner to every blog post, from its `written:` front matter |
+| `hooks/postindex.py` | generates the posts table on the blog's front page and on All posts from every post's heading, `date:` and `description:`; the build fails on a post without a description |
 | `generated/release.md` | the latest release's lead paragraphs and Known limits, generated from the engine's `CHANGELOG.md` |
 | `examples/` | every runnable example the docs show, each a Go module requiring the engine from the module proxy |
 | `examples/cli/` | CLI sessions (`*.session`) and their expected transcripts (`transcripts/`) |

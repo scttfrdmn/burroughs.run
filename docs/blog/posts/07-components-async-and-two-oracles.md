@@ -1,6 +1,7 @@
 ---
 date: 2026-10-21
 slug: components-async-and-two-oracles
+description: "The first real Go program, WASI 0.3, the component model, and a wasmtime bug"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

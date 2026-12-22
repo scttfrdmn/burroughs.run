@@ -1,6 +1,7 @@
 ---
 date: 2026-10-26
 slug: three-hangs-and-a-witness-that-lied
+description: "#1106's lost wakeup, #896's contention-versus-ARM experiment, grave #1118"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

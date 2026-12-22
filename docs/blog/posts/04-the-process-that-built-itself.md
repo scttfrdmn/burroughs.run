@@ -1,6 +1,7 @@
 ---
 date: 2026-09-05
 slug: the-process-that-built-itself
+description: "Where the rules over-grew, and how Scott cut them back"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

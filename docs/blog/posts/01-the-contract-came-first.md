@@ -1,6 +1,7 @@
 ---
 date: 2026-07-30
 slug: the-contract-came-first
+description: "Why a Go-partisan engine, and why its promises were written before its code"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

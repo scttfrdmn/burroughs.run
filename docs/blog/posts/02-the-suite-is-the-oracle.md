@@ -1,6 +1,7 @@
 ---
 date: 2026-08-28
 slug: the-suite-is-the-oracle
+description: "The board, its five verdicts, and how v0's interpreter went green"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

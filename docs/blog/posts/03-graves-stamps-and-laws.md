@@ -1,6 +1,7 @@
 ---
 date: 2026-08-28
 slug: graves-stamps-and-laws
+description: "The governance experiment: decision docs, graves, controls that must be watched failing"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---

@@ -1,6 +1,7 @@
 ---
 date: 2026-10-28
 slug: guest-started-threads
+description: "`v0.12.0`: a fork-built Go program runs with real threads through `burroughs run`, and four Wasm 3.0 flips"
 categories: [Building Burroughs]
 written: 2026-10-29
 ---

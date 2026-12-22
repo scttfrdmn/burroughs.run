@@ -22,19 +22,9 @@ These posts cover how it was built, from an empty repository on 2026-07-30 to `v
 
 ## The posts
 
-| # | Post | What it covers |
-|---|---|---|
-| 1 | [The contract came first](posts/01-the-contract-came-first.md) | Why a Go-partisan engine, and why its promises were written before its code |
-| 2 | [The suite is the oracle](posts/02-the-suite-is-the-oracle.md) | The board, its five verdicts, and how v0's interpreter went green |
-| 3 | [Graves, stamps and laws](posts/03-graves-stamps-and-laws.md) | The governance experiment: decision docs, graves, controls that must be watched failing |
-| 4 | [The process that built itself, and the pruning](posts/04-the-process-that-built-itself.md) | Where the rules over-grew, and how Scott cut them back |
-| 5 | [Threads without a bell](posts/05-threads-without-a-bell.md) | v1: OS threads, futexes, safepoints and a stop-the-world |
-| 6 | [A battery that grades itself](posts/06-a-battery-that-grades-itself.md) | The §4 litmus battery, written before the mechanism, and what "v1.0.0" honestly requires |
-| 7 | [Components, async and two oracles](posts/07-components-async-and-two-oracles.md) | The first real Go program, WASI 0.3, the component model, and a wasmtime bug |
-| 8 | [Three hangs and a witness that lied](posts/08-three-hangs-and-a-witness-that-lied.md) | #1106's lost wakeup, #896's contention-versus-ARM experiment, grave #1118 |
-| 9 | [The flip and the correction](posts/09-the-flip-and-the-correction.md) | `gate:threads` goes on in v0.10.0, and v0.11.0 says what that did not mean |
-| 10 | [What's next](posts/10-whats-next.md) | The later rungs, the contract clauses not yet built, and the distance to v1.0.0 |
-| 11 | [Guest-started threads](posts/11-guest-started-threads.md) | `v0.12.0`: a fork-built Go program runs with real threads through `burroughs run`, and four Wasm 3.0 flips |
+Every post in the series, in order. The table is generated from the posts at build time, so it lists each one. It is also its own page, [All posts](all-posts.md), in the sidebar beside every post. The *Date* is the date of the events a post describes. Each post's own banner gives the day it was written.
+
+<!-- posts-index -->
 
 ## The timeline at a glance
 

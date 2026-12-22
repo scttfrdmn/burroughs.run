@@ -1,6 +1,7 @@
 ---
 date: 2026-10-26
 slug: the-flip-and-the-correction
+description: "`gate:threads` goes on in v0.10.0, and v0.11.0 says what that did not mean"
 categories: [Building Burroughs]
 written: 2026-10-26
 ---
