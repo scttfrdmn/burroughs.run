@@ -5,7 +5,7 @@ wip: true
 # Working on Burroughs
 
 *For contributors: where the project's records are, how conformance is asked, and how the gates run. This page is
-drawn from the repository as of `v0.23.0`, the tag's commit, 2569a87. The repository's own files win where
+drawn from the repository as of `v0.24.0`, the tag's commit, db0dd6b. The repository's own files win where
 they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
 is normative.*
 
@@ -79,6 +79,12 @@ own pin: `make cm-tests` vendors WebAssembly/component-model's `test/`, which `T
 `TestWASIP3SuiteMatchesUpstreamExpectations` in `cmd/burroughs` drives through the CLI. Each lane holds every
 non-pass to a mapped row: the first to its triage map (ADRs 0172 and 0175), the second to
 `cmd/burroughs/testdata/wasip3-expectations.tsv` (ADR 0169). `make ci` fetches both.
+
+**Since `v0.24.0`, the census of contract §§2–8 is a registry with a control** (ADR 0191).
+`internal/testenv/testdata/host-clause-census.tsv` has one row per clause and `GOOS=wasip3` profile, each a
+requirement naming its witness test or an extension with its reason, and `TestEveryHostClauseIsCensused`, in
+`internal/testenv/census_test.go`, reads the clause IDs from the contract and refuses a missing row, a missing
+witness, or a witness with no `NEUTER` line. A clause added to the contract fails it until it is censused.
 
 ## Shared lab hardware
 

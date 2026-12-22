@@ -35,9 +35,9 @@ guest code at once on OS threads, and garbage collection across them.**
   that conforms to the spec should run correctly, and the upstream WebAssembly spec test suite is how that is
   checked. Where a design tradeoff exists, the choice that favours Go wins, in API surface and optimization
   priorities, never in correctness.
-- **An interpreter.** The pipeline is decoder, internal form, validator, interpreter. There is no compiler, and none
-  is on the roadmap's ladder. A compiler tier is the candidate for the rung after v4, and is drawn only when Scott
-  rules on it.
+- **An interpreter.** The pipeline is decoder, internal form, validator, interpreter. There is no compiler. Since
+  2026-12-21 the roadmap's ladder draws one as v5, the rung after v4: a compiler tier behind a gate, with the
+  interpreter kept as its oracle (ADR 0194). The phase is still v4, and nothing of the tier is built.
 - **A research engine first.** Production hardening against hostile modules is a stated non-goal of the current
   contract (v0.1).
 
@@ -46,7 +46,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.23.0` (the release quoted below, when this page was last re-read):
+As of `v0.24.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -70,15 +70,21 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   `v0.21.0`, a component gets the environment `--env` or `ComponentConfig.Env` gives it, and none by default. Since
   `v0.23.0`, a guest defines its own resources, a nested component type is read and judged, `thread.yield` and the
   sync stream copy run, and a stream or future end of a number element crosses a call from one component to another.
+  Since `v0.24.0`, a sync `canon lower` of another component's async lift runs, and so does a sync call into another
+  component's async-typed function that blocks: the caller waits for the callee's resolution (ADR 0192). A host call
+  of an export lifted with the sync ABI whose result is a stream or future runs too, and its result's end is lifted with the reference's
+  traps, then dropped, and the call is declined by name, since a host call has nowhere to hold the end (ADR 0193).
 - **Both upstream suites for the component model are read** (since `v0.21.0`): WebAssembly/component-model's `test/`,
   every directory of it, and wasi-testsuite's `wasm32-wasip3` tests, each on a lane where every non-pass is mapped to
-  a named refusal or a filed defect. **At `v0.22.0` and at `v0.23.0` neither lane read a wrong answer in a default-on
-  gate:** the component-model lane has no failing row outside the files upstream itself excludes, and the WASI 0.3
-  lane's two failures are upstream's, which wasmtime fails too. **`v0.23.0` shuts six async divergences found off the
-  lanes' rows**, each against wasmtime 49.0.3's answer, and the component-model lane's declined rows fall from 243 to
-  71. After its tag, three of the lane's rows were found to fail by timing, one of them once on main's CI, and main
-  repairs all three. A fourth hung once on CI, and no other run has reproduced it. What the lanes still decline, and
-  those four, are on the [known limits page](docs/limits-and-status.md), each with its issue.
+  a named refusal or a filed defect. **At `v0.24.0`, as at `v0.22.0` and `v0.23.0`, neither lane reads a wrong answer
+  in a default-on gate:** the WASI 0.3 lane's two failures are upstream's, which wasmtime fails too, and the
+  component-model lane's only failing rows outside the files upstream itself excludes are two that read, in some runs,
+  an order of work the reference model allows and wasmtime never makes, mapped `flaky`. **`v0.24.0` builds the lane's
+  three largest declines**, and its declined rows fall from 71 to 37. It also repairs four graves found after
+  `v0.23.0`'s tag, which `v0.23.0` carries: three rows that could fail by timing, one of which main's CI read once, and
+  a `Close` that could wait for ever. Two other failures CI read once are still not reproduced. What the lanes still
+  decline, the two order rows and those two failures are on the [known limits page](docs/limits-and-status.md), each
+  with its issue.
 - **WASI 0.3 is served to a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets`
   TCP and name lookup, and since `v0.16.0` `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP. Each grant
   is denied unless given: a directory with `--dir` (read-only) or `--scratch` (writable), the network with
@@ -119,7 +125,18 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   contract §10.6 clause by clause. A clause of §§2–8 is a reference host requirement when three things hold: a Go
   program the Phase 4 fork builds exercises it on a public path, judged by stock Go's output; the witness shows the
   clause was reached; and every other mechanism a Go port could use instead is ruled out with its reason. Otherwise it is a Burroughs
-  extension, recorded with its reason. v4's plan is not yet written, and no clause is classified yet.
+  extension, recorded with its reason. **`v0.24.0` is v4's census**, on the plan
+  [#1804](https://github.com/scttfrdmn/burroughs/issues/1804): each clause is classed for two `GOOS=wasip3` ports, a
+  single-agent one, the stock-shaped port an upstream proposal would start from, and the fork's threaded one, run with
+  `gate:cm-shared-memory` opted in (ADR 0191). None is left open. The single port has 9 requirements and 30
+  extensions, and the threaded port 19 and 20, each requirement witnessed on a Go program the fork builds. **§10.6 is
+  resolved** on Scott's stamp of 2026-12-21 ([#15](https://github.com/scttfrdmn/burroughs/issues/15)): contract §10
+  carries the census as a table, and the same stamp amended §8 M-2's MUST to a SHOULD, with the trigger that makes it
+  a MUST again ([#1809](https://github.com/scttfrdmn/burroughs/issues/1809)). v4's six closing conditions are
+  [read as met against main on #1804](https://github.com/scttfrdmn/burroughs/issues/1804#issuecomment-7938168662), and
+  moving the phase line is Scott's. **The rung after v4 is drawn:** v5, a compiler tier behind a gate, with the
+  interpreter kept as its oracle, on Scott's word of 2026-12-21
+  ([#1833](https://github.com/scttfrdmn/burroughs/issues/1833), ADR 0194). Nothing of it is built.
   v3, component model and WASI 0.3, ran from 2026-12-11, after `v0.20.0` discharged v2's closing conditions (ADR
   0168). v3's artifacts were built ahead of the line. **Its
   closing conditions are set on `v0.21.0`'s plan** ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617)).
@@ -129,7 +146,7 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
   against main on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687). Scott held the line at v3 for
   `v0.23.0`, which repairs six async divergences found off the lanes' rows and builds the five largest declines, and
   the five conditions are read as met again on [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). No gate
-  flips in any of the three releases, and none flipped with the move to v4. v2, stack switching, ran from 2026-12-04. **`v0.19.0` was v2's engine half:** the
+  flips in any of the three releases, none flipped with the move to v4, and none flips in `v0.24.0`. v2, stack switching, ran from 2026-12-04. **`v0.19.0` was v2's engine half:** the
   stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, and its own suite
   is green on its lane. To make a continuation capturable, Wasm calls stopped recursing on the Go stack (ADR 0162),
   which is on by default; what a guest observes is unchanged. **`v0.20.0` is v2's consumer:** a `wasip1` guest
@@ -144,8 +161,9 @@ As of `v0.23.0` (the release quoted below, when this page was last re-read):
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 
-The release notes below are `v0.23.0`'s, quoted from the tag. Their last word on the phase, that the rung after v3
-waits on Scott's ruling, was true when the tag was cut. He ruled on 2026-12-19, and the phase is now v4 (ADR 0190).
+The release notes below are `v0.24.0`'s, quoted from the tag. Their last word on the phase, that moving the line is
+Scott's, still holds when this page was re-read: the phase is v4, and milestone 25 (`v5 compiler tier`) holds no
+issue.
 
 --8<-- "generated/release.md"
 

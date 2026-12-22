@@ -4,7 +4,10 @@ wip: true
 
 # CLI reference: `burroughs`
 
-*Written against `v0.23.0` from `cmd/burroughs/main.go`, `run.go` and `serve.go`. `v0.23.0` changed only a comment
+*Written against `v0.24.0` from `cmd/burroughs/main.go`, `run.go` and `serve.go`. `v0.24.0` changed none of the three,
+and nothing in `cmd/burroughs` but a test file; what it changes for the CLI is in the engine beneath it: a component
+whose sync `canon lower` targets another component's async lift, or its async-typed sync lift that blocks, runs where
+it was declined by name (ADR 0192). `v0.23.0` changed only a comment
 in `run.go`; what it changes for the CLI is that a lock whose cause is an unsupported form, such as a cross-component
 callee's, exits 5, where a trap's lock still exits 4 ([below](#exit-codes)). `v0.22.0` changed none of the three; what it changed for the CLI is what a component load
 refuses (exit 3). `v0.21.0` changed
@@ -34,7 +37,7 @@ Prints a banner naming the version the binary was built at, and exits 0:
 ```
 
 The version is the module version the build recorded, which `go install
-github.com/scttfrdmn/burroughs/cmd/burroughs@v0.23.0` stamps. A build that recorded none prints `(devel)`, unless it
+github.com/scttfrdmn/burroughs/cmd/burroughs@v0.24.0` stamps. A build that recorded none prints `(devel)`, unless it
 was built with `-ldflags "-X main.version=…"`. Before `v0.13.0` the banner was a constant and said `v0.0.1` at
 every release ([#1130](https://github.com/scttfrdmn/burroughs/issues/1130)).
 
@@ -185,7 +188,7 @@ ignored:
 - **A component takes its arguments after `--`** (the first command), as a `wasip1` command does. A Go embedder can
   also pass them through `ComponentConfig.Args`.
 - **`--features=threads` is accepted.** `--features=stack-switching` is refused by name (exit 5, observed at
-  `v0.23.0`, as at `v0.22.0`, on `p3hello.wasm`): the component path refuses that capability until ADR 0164 (f)'s question is answered
+  `v0.24.0`, as at `v0.23.0`, on `p3hello.wasm`): the component path refuses that capability until ADR 0164 (f)'s question is answered
   ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)). Until `v0.16.0`, `--dir` and `--scratch` were
   refused by name, *"this build's component host grants no directories"*; they now grant directories (below).
 - **`--env` gives a component its environment** (since `v0.21.0`, ADR 0170,
@@ -336,7 +339,7 @@ is off is refused as `ErrGated`, exit 6, naming the proposal
 
 **A component the component model's validation rules reject exits 3 since `v0.22.0`** (`ErrInvalid`, ADR 0177),
 where it loaded, and so does one that breaks the binary grammar where the decoder used to skip it. The message names
-the rule. Observed at `v0.23.0`, as at `v0.22.0`: `(component (import "aBc" (func)))`, which `wasm-tools validate` rejects because
+the rule. Observed at `v0.24.0`, as at `v0.23.0`: `(component (import "aBc" (func)))`, which `wasm-tools validate` rejects because
 `aBc` is not kebab case, exits 3 with *"invalid module: component: import 0: component: invalid: import name `aBc`
 is not a valid extern name: `aBc` is not in kebab case"*. `v0.21.0` loaded it and exited 1, *"component: no callable
 run export: no wasi:cli/run export"*.
@@ -345,9 +348,10 @@ run export: no wasi:cli/run export"*.
 `waitable-set.wait` on an empty set, or an infinite `memory.atomic.wait32` or `wait64` with no other agent) blocks
 `burroughs run` until a signal ends it, as wasmtime 49.0.3 does. Before, the process died with Go's *"all goroutines
 are asleep - deadlock!"* and exit 2 ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128).
-`v0.22.0` keeps that for `burroughs run`, as `wasmtime run` does, and so does `v0.23.0`: the *"deadlock detected"*
-trap `v0.22.0` added (ADR 0178) answers only a call marked exclusive, as wasmtime's `call_async` is, and the CLI marks
-none.
+`v0.22.0` keeps that for `burroughs run`, as `wasmtime run` does, and so do `v0.23.0` and `v0.24.0`: the *"deadlock
+detected"* trap `v0.22.0` added (ADR 0178) answers only a call marked exclusive, as wasmtime's `call_async` is, and the
+CLI marks none. (Read from the code at `v0.24.0`: the judgement's file, `internal/component/deadlock.go`, is unchanged
+since `v0.23.0`, and the root package's `component.go`, which the CLI goes through, never marks a call exclusive.)
 
 ## Environment switches
 
