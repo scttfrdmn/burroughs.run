@@ -4,7 +4,7 @@ wip: true
 
 # Known limits and status
 
-*This list is as of `v0.24.0` (tagged 2026-12-22). It is drawn from that release's **Known limits** in
+*This list is as of `v0.24.0` (tagged 2026-12-22 (UTC)). It is drawn from that release's **Known limits** in
 `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
 marked. The issue states were read from GitHub's issues API on 2026-12-22 (UTC), after the tag. For anything later,
 check the newest release block in `CHANGELOG.md`.*
@@ -42,9 +42,10 @@ artifacts were built ahead of the phase line, and its closing conditions are on 
 v3's instruments:** both upstream suites for the component model are read on lanes, with every non-pass mapped to a
 filed defect or to the ruling that refuses it. Contract §6's clauses are witnessed on public paths or recorded vacuous
 on the default path with the reason, and §10.2 is resolved (ADR 0173). The lanes' mapped fails were wrong answers in
-default-on gates. **`v0.22.0` repairs them**, on the plan [#1687](https://github.com/scttfrdmn/burroughs/issues/1687):
-the component-model lane has no failing row outside the files upstream itself excludes, and no row that passes or
-fails by run, and the WASI 0.3 lane's two failures are upstream's. All five of v3's closing conditions are read as met
+default-on gates. **`v0.22.0` repaired them**, on the plan [#1687](https://github.com/scttfrdmn/burroughs/issues/1687):
+at `v0.22.0` the component-model lane had no failing row outside the files upstream itself excludes, and no row that
+passed or failed by run, and the WASI 0.3 lane's two failures were upstream's. At `v0.24.0` two of the component-model
+lane's rows are mapped `flaky` ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)). All five of v3's closing conditions are read as met
 against main on #1687. Scott held the line at v3 for one more release, and **`v0.23.0` repairs six async divergences
 found off the lanes' rows and builds the five largest declines**, on the plan
 [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). The conditions are read as met again on #1731, and
@@ -128,7 +129,8 @@ changelog block.
   lift runs, and so does a sync cross-component call into an async-typed function that blocks before returning: the
   callee starts off the caller's goroutine, as an async lower starts it, and the caller waits for its resolution, as
   ADR 0126's blocking sync lower waits (ADR 0192). A host call of an export lifted with the sync ABI whose result is a
-  stream or future runs: its end is lifted with the reference's traps and dropped, and the call is declined by name (ADR 0193). A
+  stream or future runs: its end is lifted with the reference's traps, and a trap there is the call's own and locks
+  the store. An end that lifts cleanly is dropped, and the call is declined by name (ADR 0193). A
   store's lock exists before its walk runs guest code, so a trap in a start function locks the store, as a trap in
   any later call does. The load fails either way, as it did (ADR 0192's point 8).
 - **The upstream component suites, read** (since `v0.21.0`). WebAssembly/component-model's `test/` at `fcdecfa3` runs
@@ -181,11 +183,11 @@ changelog block.
 
 ## Limits on default-on paths (from v0.24.0's release notes)
 
-Forty-five issues, every one read open on 2026-12-22, and limits that have no issue of their own and are recorded by
+Forty-five issues, every one read open on 2026-12-22 (UTC), and limits that have no issue of their own and are recorded by
 an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone. The release notes'
 Known limits for default-on paths cite all forty-five. `v0.24.0` takes off `v0.23.0`'s list the three largest
-declines, which it builds (#1675, #1673 and #1776), the four graves found after `v0.23.0`'s tag, which it repairs
-(#1783, #1786, #1787 and #1789), and §10.6, which is resolved (#15), each closed
+declines, which it builds (#1675, #1673 and #1776), the four graves it repairs: the three found on main after
+`v0.23.0`'s tag (#1786, #1787 and #1789) and #1783, which `v0.23.0`'s own list named; and §10.6, which is resolved (#15), each closed
 ([below](#no-longer-limits)). It adds the lane's two order rows (#1831) and the census's limits, among them a spinning
 goroutine's hung collection (#1814). Its notes drop contract §6's entry, that R-1's cross-agent wake and R-4's append
 are reached only with `gate:cm-shared-memory` on; the census's first limit says that of every threaded requirement,
@@ -225,14 +227,14 @@ counts as the lane now reads them.
 - **Off the lane's rows, in `gate:async`:**
   - **a first segment's switch to another task's implicit Thread is refused by name**
     ([#1743](https://github.com/scttfrdmn/burroughs/issues/1743)). That Thread ends the chain by returning from its
-    lift, and it traps under #1743's reason, where wasmtime 49.0.3 reads 500;
-  - **an entry that waited is unnamed between its take and its admission**, so #1759's refusal can read a YIELD arm's
-    re-entry as held by no one ([#1791](https://github.com/scttfrdmn/burroughs/issues/1791)). This is #1787's analog
-    for an entry that waits. `v0.24.0`'s repair of #1787 marks that take too, and the issue stays open because no test
-    reaches the span yet.
-- **A property with no witness yet:** a fenced Thread's reader, keyed by its caller's chain, admits the caller's own
-  writer mid-segment through the re-entry rule. No row is known to reach it
-  ([#1768](https://github.com/scttfrdmn/burroughs/issues/1768)).
+    lift, and it traps under #1743's reason, where wasmtime 49.0.3 reads 500.
+- **Two properties with no witness yet:**
+  - a fenced Thread's reader, keyed by its caller's chain, admits the caller's own writer mid-segment through the
+    re-entry rule. No row is known to reach it ([#1768](https://github.com/scttfrdmn/burroughs/issues/1768));
+  - an entry that waits, between its take and its admission, is #1787's analog: there #1759's refusal could read a
+    YIELD arm's re-entry as held by no one ([#1791](https://github.com/scttfrdmn/burroughs/issues/1791)). #1787's
+    repair answers this analog by the same rule, by #1791's comment of 2026-12-19, and the issue stays open for its
+    witness, since no test reaches the wait branch's span with a promote in it. It is not a known live defect.
 - **Two CI reads not reproduced,** each read once under `-race`, in the default-on `async` gate. The instruments now
   print every goroutine at both failures, so the next sighting carries its stacks:
   - a call of `async/cancel-targeted-resume:97`'s `run` did not answer within the lane's 2 s bound, on
@@ -458,7 +460,8 @@ complete.
     is lifted with the reference's traps, and an end that lifts cleanly is dropped and the call declined by name, since
     a host call has no table to hold it (ADR 0193, [#1673](https://github.com/scttfrdmn/burroughs/issues/1673)). All 13
     of its rows pass. An async (callback) lift with such a result is still refused before the call.
-- **The four graves found after `v0.23.0`'s tag are repaired**, each carried by `v0.23.0` and each closed:
+- **Four graves `v0.23.0` carries are repaired after its tag**, each closed: three found on main after the tag
+  (#1786, #1787 and #1789), and #1783, filed before it and on `v0.23.0`'s Known limits:
   - a component's `Close` no longer waits for ever on a created Thread that ended holding no run slot
     ([#1783](https://github.com/scttfrdmn/burroughs/issues/1783), repaired in
     [#1796](https://github.com/scttfrdmn/burroughs/pull/1796)). CI read the hang once, and janus 3 times in about 4000
@@ -775,8 +778,8 @@ complete.
   (since `v0.16.0`, [#1384](https://github.com/scttfrdmn/burroughs/issues/1384)): it has no table to take the handle
   into. So, still, is an export with an async (callback) lift whose result is a stream or future (ADR 0193).
 - **`Component.Call` cannot hold a stream or future end either.** Since `v0.24.0` a call of an export lifted with the sync ABI,
-  whose result is a stream or future of a number element or none, runs the guest, lifts the end with the reference's
-  traps, drops it, and returns `ErrUnsupported` naming the end (ADR 0193,
+  whose result is a stream or future of a number element or none, runs the guest and lifts the end with the reference's
+  traps. An end that lifts cleanly is dropped, and the call returns `ErrUnsupported` naming it (ADR 0193,
   [#1673](https://github.com/scttfrdmn/burroughs/issues/1673)). A trap in that lift is the call's own trap and locks
   the store. The decline does not lock it, but the export's side effects have happened. Before, the call was refused
   before the guest ran, as one whose end has a non-number element still is

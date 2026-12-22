@@ -72,17 +72,18 @@ As of `v0.24.0` (the release quoted below, when this page was last re-read):
   sync stream copy run, and a stream or future end of a number element crosses a call from one component to another.
   Since `v0.24.0`, a sync `canon lower` of another component's async lift runs, and so does a sync call into another
   component's async-typed function that blocks: the caller waits for the callee's resolution (ADR 0192). A host call
-  of an export lifted with the sync ABI whose result is a stream or future runs too, and its result's end is lifted with the reference's
-  traps, then dropped, and the call is declined by name, since a host call has nowhere to hold the end (ADR 0193).
+  of an export lifted with the sync ABI whose result is a stream or future runs too, and its result's end is lifted
+  with the reference's traps. A trap there is the call's own and locks the store. An end that lifts cleanly is
+  dropped and the call declined by name, since a host call has nowhere to hold the end (ADR 0193).
 - **Both upstream suites for the component model are read** (since `v0.21.0`): WebAssembly/component-model's `test/`,
   every directory of it, and wasi-testsuite's `wasm32-wasip3` tests, each on a lane where every non-pass is mapped to
   a named refusal or a filed defect. **At `v0.24.0`, as at `v0.22.0` and `v0.23.0`, neither lane reads a wrong answer
   in a default-on gate:** the WASI 0.3 lane's two failures are upstream's, which wasmtime fails too, and the
   component-model lane's only failing rows outside the files upstream itself excludes are two that read, in some runs,
   an order of work the reference model allows and wasmtime never makes, mapped `flaky`. **`v0.24.0` builds the lane's
-  three largest declines**, and its declined rows fall from 71 to 37. It also repairs four graves found after
-  `v0.23.0`'s tag, which `v0.23.0` carries: three rows that could fail by timing, one of which main's CI read once, and
-  a `Close` that could wait for ever. Two other failures CI read once are still not reproduced. What the lanes still
+  three largest declines**, and its declined rows fall from 71 to 37. It also repairs four graves `v0.23.0`
+  carries: three rows that could fail by timing, found on main after its tag, one of which main's CI read once, and a
+  `Close` that could wait for ever, which `v0.23.0`'s own Known limits named. Two other failures CI read once are still not reproduced. What the lanes still
   decline, the two order rows and those two failures are on the [known limits page](docs/limits-and-status.md), each
   with its issue.
 - **WASI 0.3 is served to a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets`
@@ -163,7 +164,9 @@ The [known limits page](docs/limits-and-status.md) has the details, with issue n
 
 The release notes below are `v0.24.0`'s, quoted from the tag. Their last word on the phase, that moving the line is
 Scott's, still holds when this page was re-read: the phase is v4, and milestone 25 (`v5 compiler tier`) holds no
-issue.
+issue. Three of the block's statements are wrong, and it is left as tagged: three graves, not four, were found on main
+after the `v0.23.0` tag, since #1783 was filed before it; the witnesses are W2 to W6 and W8, not "W2 to W8"; and the
+B1 entry's count of rows that pass is wrong.
 
 --8<-- "generated/release.md"
 

@@ -24,9 +24,10 @@ still future work, the row says so and links the milestone that owns it.
 [the census](concepts.md#the-census-of-28-v4)), for a `GOOS=wasip3` Go program on two profiles, single-agent and
 threaded. "Built" in a row says what the engine has; the census says which of it the port exercises. T-1 and H-1 are
 requirements of the threaded profile and extensions of the single-agent one, which starts no thread. B-MM-1, R-1 and
-R-2 are requirements of both. SP-1 and SP-2 are extensions of both, since no `wasip3` Go program asks the engine to
-stop it and no public path stops a component; the hang that leaves is
-[#1814](https://github.com/scttfrdmn/burroughs/issues/1814). S-1 is an extension of both, since the component path
+R-2 are requirements of both. SP-1 and SP-2 are extensions of both. SP-1's reason is that no `wasip3` Go program asks
+the engine to stop or preempt it and no public path stops a component, and the hang that leaves is
+[#1814](https://github.com/scttfrdmn/burroughs/issues/1814). SP-2's is its own: the guarantee is the engine half of
+an engine stop, which no `wasip3` Go program has. S-1 is an extension of both, since the component path
 refuses stack switching ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)) and Go's own stacks in linear
 memory grow by its own `morestack`.
 

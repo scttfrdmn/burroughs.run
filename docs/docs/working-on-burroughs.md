@@ -84,7 +84,8 @@ non-pass to a mapped row: the first to its triage map (ADRs 0172 and 0175), the 
 `internal/testenv/testdata/host-clause-census.tsv` has one row per clause and `GOOS=wasip3` profile, each a
 requirement naming its witness test or an extension with its reason, and `TestEveryHostClauseIsCensused`, in
 `internal/testenv/census_test.go`, reads the clause IDs from the contract and refuses a missing row, a missing
-witness, or a witness with no `NEUTER` line. A clause added to the contract fails it until it is censused.
+witness, or a witness with no `NEUTER` line. A clause added to §§2–8 fails it until the registry has its rows; amending an
+existing clause's text does not.
 
 ## Shared lab hardware
 

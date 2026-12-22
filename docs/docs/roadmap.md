@@ -27,7 +27,7 @@ decoupled the digit from the milestone mapping, so what a release claims is writ
 
 ## Next: not yet planned
 
-No release milestone after `v0.24.0` exists on the tracker. `v0.24.0` was tagged on 2026-12-22, on its CUT issue
+No release milestone after `v0.24.0` exists on the tracker. `v0.24.0` was tagged on 2026-12-22 (UTC), on its CUT issue
 [#1805](https://github.com/scttfrdmn/burroughs/issues/1805). Its plan,
 [#1804](https://github.com/scttfrdmn/burroughs/issues/1804), is v4's census, and carries the reading of v4's six
 closing conditions against main: all six are read as met. **Moving the phase line is Scott's, and it has not moved:**
@@ -38,10 +38,11 @@ mechanisms a Go port requires narrows what a compiler must carry. What stays ope
   answer it, none of them on a milestone
   ([Known limits](limits-and-status.md#limits-on-default-on-paths-from-v0240s-release-notes)). They go on beside v4
   and v5 as `0.x` releases;
-- **the gaps the census's witnesses found**, each filed with its trigger: a goroutine spinning with no call hangs a
-  collection on every wasm Go port, so no `wasip3` Go program reaches SP-1
-  ([#1814](https://github.com/scttfrdmn/burroughs/issues/1814)), and, behind `gate:cm-shared-memory`, a teardown's kill
-  is recorded as a thread fault in some runs ([#1825](https://github.com/scttfrdmn/burroughs/issues/1825)).
+- **the gaps the census found**, each filed with its trigger: K1's reading found that a goroutine spinning with no
+  call hangs a collection on every wasm Go port, so no `wasip3` Go program reaches SP-1
+  ([#1814](https://github.com/scttfrdmn/burroughs/issues/1814)), and W5's witness work found that, behind
+  `gate:cm-shared-memory`, a teardown's kill is recorded as a thread fault in some runs
+  ([#1825](https://github.com/scttfrdmn/burroughs/issues/1825)).
 
 This page will name the next release milestone when one is scheduled. Milestone 23 (`v4 Go port host contract`) has
 no open issue, and milestone 25 (`v5 compiler tier`) holds none until the phase line moves. Milestone 5 (`v3
@@ -56,7 +57,7 @@ flip is proposed.
 
 ## Done in v0.24.0: v4's census
 
-`v0.24.0` (tagged 2026-12-22) is v4's census, on the plan [#1804](https://github.com/scttfrdmn/burroughs/issues/1804),
+`v0.24.0` (tagged 2026-12-22 (UTC)) is v4's census, on the plan [#1804](https://github.com/scttfrdmn/burroughs/issues/1804),
 approved by Scott in plan mode on 2026-12-20 with his two answers, *"wasip3, two profiles"* and *"A table under
 §10.6"*. All six of v4's closing conditions are read as met against main on #1804, and moving the phase line is
 Scott's. No gate flips, and the default feature set does not move.
@@ -65,12 +66,16 @@ Scott's. No gate flips, and the default feature set does not move.
   [`internal/testenv/testdata/host-clause-census.tsv`](https://github.com/scttfrdmn/burroughs/blob/v0.24.0/internal/testenv/testdata/host-clause-census.tsv)
   gives every clause and sub-clause of §§2–8 one row per profile: the **single** profile, the stock-shaped
   `GOOS=wasip3` port on defaults, and the **threaded** profile, the fork's `burroughsspawnp3` build with
-  `gate:cm-shared-memory` opted in. `TestEveryHostClauseIsCensused` reads the clause IDs from the contract, so an
-  amended §§2–8 fails it until the census reads the new clause. A requirement names a witness whose doc comment cites
+  `gate:cm-shared-memory` opted in. `TestEveryHostClauseIsCensused` reads the clause IDs from the contract, so a
+  clause added to §§2–8 fails it until the registry has its rows; amending an existing clause's text does not. A requirement names a witness whose doc comment cites
   the clause and carries a `NEUTER` line, an extension carries its reason, and every row cites its reading on
   [#1807](https://github.com/scttfrdmn/burroughs/issues/1807).
-- **Every row is classed, and none is `open`** (K1). The single profile has 9 requirements and 30 extensions, and the
-  threaded profile 19 and 20. Where the fork's choice decides a row, the row names it.
+- **Every row is classed** (K1, [#1819](https://github.com/scttfrdmn/burroughs/pull/1819)): 49 extensions, each with
+  its reason, and 29 `open`, each citing the witness row that would make it a requirement, with no requirement yet.
+  Where the fork's choice decides a row, the row names it. After K1, 28 of the open rows became requirements,
+  each by a witness row below, and the threaded H-3 row an extension. D1 ([#1830](https://github.com/scttfrdmn/burroughs/pull/1830))
+  made the control refuse `open`.
+  At the tag the single profile has 9 requirements and 30 extensions, and the threaded profile 19 and 20, none open.
 - **Each requirement is witnessed** (W2 to W6 and W8) on a Go program the fork builds, on a public path, judged by
   stock Go's output, with a reached-assertion that a neuter fails. M-1, SP-3, B-MM-1, B-MM-3, H-2, R-1, R-2, R-3 and
   R-5 are requirements on both profiles, and T-1, T-2, T-3, T-4, T-5.3, T-5.4, T-6, H-1, H-4 and R-4 on the threaded
@@ -91,7 +96,8 @@ Scott's. No gate flips, and the default feature set does not move.
   component-model lane reads 1437 pass, 2 fail, 156 unsupported and 285 blocked, where `v0.23.0` read 1404, 0, 191 and
   285, and its declined rows fall from 71 to 37. The two fails are order rows mapped `flaky`
   ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)).
-- **Five graves are repaired:** #1783, #1786, #1787 and #1789, found on main after `v0.23.0`'s tag, and #1835, found
+- **Five graves are repaired:** #1786, #1787 and #1789, found on main after `v0.23.0`'s tag; #1783, a `v0.23.0` Known
+  limit, filed before the tag; and #1835, found
   during the plan, where §8 M-1's threaded witness asserted the agent that usually grows the memory rather than the
   event the clause names. A harness defect is repaired too: `ciwatch.sh` read a Windows package that had timed out as
   green ([#1827](https://github.com/scttfrdmn/burroughs/issues/1827)).
@@ -140,8 +146,9 @@ again on #1731. No gate flips, and the default feature set does not move.
 - **Nine graves the new rows exposed are repaired,** each reachable on main before the release: #1734, #1757, #1760, #1765,
   #1767, #1772, #1773, #1775 and #1778. A tenth, #1781, was found by the cut's own re-check and repaired before the
   tag. A `Close` hang the repair's CI saw once was filed as #1783.
-- **Four graves were found after the tag**, and `v0.23.0` carries them: #1786, #1787 and #1789, each a wrong answer by
-  timing, and #1783's `Close` hang. `v0.24.0` repairs all four ([above](#done-in-v0240-v4s-census)).
+- **Three graves were found on main after the tag**, and `v0.23.0` carries them: #1786, #1787 and #1789, each a wrong
+  answer by timing. With #1783's `Close` hang, filed before the tag and on its Known limits, `v0.24.0` repairs four
+  ([above](#done-in-v0240-v4s-census)).
 
 It adds no exported symbol to the public package. In the root package, `ErrInstanceLocked`'s message and doc widen to name a trap or a
 decline, on Scott's *"Lock, widen the text"*, and its identity is unchanged, so `errors.Is` holds as before; a lock whose
