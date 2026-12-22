@@ -8,13 +8,13 @@ hide:
 
 # Building Burroughs: a development story
 
-*This series was drafted on 2026-10-26, and extended to `v0.12.0` on 2026-10-29, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
+*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
 
 > The B5000 favored ALGOL. Burroughs favors Go.
 
 **Burroughs** ([burroughs.run](https://burroughs.run)) is a WebAssembly runtime written in pure Go, with no cgo and no dependencies outside the standard library. Its design is built around one guest language, Go. It runs any spec-conforming module correctly, and where a design tradeoff exists, Go wins. The name comes from the Burroughs Large Systems (the B5000, 1961), which were stack machines designed so that one high-level language would run best on them. Wasm is a stack machine too.
 
-These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.12.0` on 2026-10-28: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
+These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.24.0` on 2026-12-22: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
 
 - **Scott** (Scott Friedman), the owner, who makes the decisions.
 - **chat-Claude**, who wrote the host contract and reviews the architecture, reached through Scott. When it issues rulings it is often called "the chair".
@@ -28,7 +28,7 @@ Every post in the series, in order. The table is generated from the posts at bui
 
 ## The timeline at a glance
 
-Dates are the dated blocks in `CHANGELOG.md`. Three git tags carry a date one day earlier than their block: `v0.7.0` (tagged 2026-10-08), `v0.8.0` (tagged 2026-10-17) and `v0.12.0` (tagged 2026-10-27).
+Dates are the dated blocks in `CHANGELOG.md`. Five git tags carry a date one day earlier than their block, in Pacific time: `v0.7.0` (tagged 2026-10-08), `v0.8.0` (tagged 2026-10-17), `v0.12.0` (tagged 2026-10-27), `v0.15.0` (tagged 2026-11-23) and `v0.24.0` (tagged 2026-12-21).
 
 | Release | Date | Headline |
 |---|---|---|
@@ -43,16 +43,28 @@ Dates are the dated blocks in `CHANGELOG.md`. Three git tags carry a date one da
 | `v0.10.0` | 2026-10-25 | `gate:threads` flips on: core Wasm threads are admitted by default |
 | `v0.11.0` | 2026-10-26 | The litmus battery reaches 19 of 19, and the v0.10.0 threads claim is corrected |
 | `v0.12.0` | 2026-10-28 | A WASI preview-1 guest starts its own threads through the public paths; four Wasm 3.0 proposals are on by default |
+| `v0.13.0` | 2026-11-11 | Input the spec rejects is refused where it used to run, and refusals are named correctly |
+| `v0.14.0` | 2026-11-22 | WASI 0.3 for a single-threaded component, and Go programs built for `GOOS=wasip3` |
+| `v0.15.0` | 2026-11-24 | WASI 0.3 across more than one thread, behind `gate:cm-shared-memory`, which is off by default |
+| `v0.16.0` | 2026-11-28 | WASI 0.3 complete enough for ordinary Go services |
+| `v0.17.0` | 2026-12-01 | Go services on Burroughs, usable: `burroughs serve` makes every instance from one loaded form |
+| `v0.18.0` | 2026-12-04 | v1's public surface, closed; the phase line moves to v2 |
+| `v0.19.0` | 2026-12-09 | Stack switching runs behind an internal gate, and Wasm calls stop recursing on the Go stack |
+| `v0.20.0` | 2026-12-11 | A Go program the fork builds parks its goroutines through `switch`; the phase line moves to v3 |
+| `v0.21.0` | 2026-12-14 | Both upstream suites for the component model are read on lanes, and every non-pass is mapped |
+| `v0.22.0` | 2026-12-16 | The component-model lane's wrong answers are repaired, and a component is validated at load |
+| `v0.23.0` | 2026-12-19 | Six async divergences repaired and the five largest declines built; the phase line moves to v4 |
+| `v0.24.0` | 2026-12-22 | v4's census: each clause of contract §§2–8 classed for two `GOOS=wasip3` ports, and §10.6 resolved |
 
 There is no `v0.1.0` or `v0.2.0`. Post 2 explains why.
 
-## Some numbers, as of 2026-10-29
+## Some numbers, as of 2026-12-22
 
-These are counted from the `v0.12.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none).
+These are counted from the `v0.24.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in brackets.
 
-- 595 commits reachable from the `v0.12.0` tag (`git rev-list --count v0.12.0`), most of them squash-merged PRs.
-- 110 decision records in `docs/decisions/` at `v0.12.0`.
-- 11 law families in `docs/laws/` at `v0.12.0`, about 5,600 lines.
-- 168 issues labelled `type:grave`, plus 4 PRs carrying the same label.
-- A `CHANGELOG.md` of about 19,700 lines at `v0.12.0`.
-- The core spec board at `v0.12.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files.
+- 865 commits reachable from the `v0.24.0` tag (`git rev-list --count v0.24.0`), most of them squash-merged PRs (595).
+- 194 decision records in `docs/decisions/` at `v0.24.0` (110).
+- 11 law families in `docs/laws/` at `v0.24.0`, about 5,800 lines (11, about 5,600).
+- 215 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).
+- A `CHANGELOG.md` of about 27,900 lines at `v0.24.0` (about 19,700).
+- The core spec board at `v0.24.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files, the same as at `v0.12.0`. What has moved since is read on the lanes beside it and in the programs that run, posts 12 to 16.
