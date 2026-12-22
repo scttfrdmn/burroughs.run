@@ -60,9 +60,9 @@ There is no `v0.1.0` or `v0.2.0`. Post 2 explains why.
 
 ## Some numbers, as of 2026-12-22
 
-These are counted from the `v0.24.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in brackets.
+These are counted from the `v0.24.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in parentheses.
 
-- 865 commits reachable from the `v0.24.0` tag (`git rev-list --count v0.24.0`), most of them squash-merged PRs (595).
+- 865 commits (595) reachable from the `v0.24.0` tag (`git rev-list --count v0.24.0`), most of them squash-merged PRs.
 - 194 decision records in `docs/decisions/` at `v0.24.0` (110).
 - 11 law families in `docs/laws/` at `v0.24.0`, about 5,800 lines (11, about 5,600).
 - 215 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).

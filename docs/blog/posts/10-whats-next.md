@@ -80,7 +80,7 @@ Three things were unresolved when this post was drafted. As read on 2026-12-22:
 
 - **Whether to report wasmtime's bug upstream** (#1045) was Scott's call. It closed on 2026-12-03 as overtaken: an upstream report of the same failure exists, and a maintainer answered there that it was fixed.
 - **Windows** is still measured and unsupported at `v0.24.0`, with each recurring failure mapped to an open issue. Since `v0.18.0`, §8 M-1 holds there too (ADR 0153).
-- **A Go runtime fatal seen once on CI's arm64 runner** (#1089) is still open, carried as a known limit.
+- **A Go runtime fatal on CI's arm64 runner** (#1089) is still open, carried as a known limit. It has since been seen a second time in CI, and reproduced under stress on that runner at about 1 in 1,300 runs.
 
 Newer ones are recorded the same way. §10.1, value representation and dispatch, is the last open item in the contract's §10, and ADR 0194 leaves it to v5's first decision doc. The threaded port the census reads needs `gate:cm-shared-memory` opted in, and ADR 0129 says that gate *"may never be flipped"*. Anything proposed to Go upstream is Scott's.
 

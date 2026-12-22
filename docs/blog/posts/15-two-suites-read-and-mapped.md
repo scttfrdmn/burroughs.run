@@ -53,7 +53,7 @@ ADR 0177 made the engine validate a component at load. Each rule is checked wher
 
 The async rows needed their oracle fixed first. The reference model was pinned 25 upstream commits behind the suite, so it moved to the suite's pin. Deadlock is not in the model at all, so ADR 0178 chose to trap *"deadlock detected"* as wasmtime 49.0.3's `call_async` does. The flaky row was fixed by a scheduling rule (ADR 0180), not by timing. It failed 14 of 40 runs before the fix and 0 of 40 after.
 
-`v0.22.0` (2026-12-16) read 1112 pass, 0 fail, 384 unsupported and 384 blocked on the component lane, and the WASI lane read 53 pass, its two failures ones wasmtime fails too. The release PR's Windows job found grave #1728, a store at rest locked by the new deadlock judgement. The reading of v3's conditions on #1687 found all five met, with a caveat. The async slices had found six divergences off the lanes' rows, listed *"so that a reading of 'zero wrong answers' is not taken as a claim about the engine."*
+`v0.22.0` (2026-12-16) read 1112 pass, 0 fail, 384 unsupported and 384 blocked on the component lane, and the WASI lane read 53 pass, its two failures ones wasmtime fails too. The release PR's Windows job found grave #1728, a store at rest locked by the new deadlock judgement. The reading of v3's conditions on #1687 found all five met, with a caveat. It listed eight wrong answers off the lanes' rows, six of them divergences the async slices had found, *"so that a reading of 'zero wrong answers' is not taken as a claim about the engine."*
 
 ## v0.23.0: one more release
 

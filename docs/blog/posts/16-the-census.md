@@ -10,7 +10,7 @@ written: 2026-12-22
 
 *Drafted 2026-12-22 from the `v0.24.0` tag: its `CHANGELOG.md` block (and main's corrected copy of it), the contract, ADRs 0190–0194 and the census registry at that tag, and the tracker. Issue states are as read on that day and will move. Corrections welcome.*
 
-One question had been open in the contract since its first day. §10.6 asks *"which of §§2–8 become the reference host requirements in an eventual Go port proposal, and which stay Burroughs extensions."* It was recorded open on 2026-07-30, and its issue, #15, was filed the next day. `v0.24.0`, tagged on 2026-12-22 (UTC), which was 2026-12-21 in Pacific time, answers it by asking, of each clause, whether a Go port needs it from its host.
+One question had been open in the contract since its first day. §10.6 asks *"which of §§2–8 become the reference host requirements in an eventual Go port proposal, and which stay Burroughs extensions."* It was recorded open on 2026-07-30, and its issue, #15, was filed the same day, minutes after the contract was committed. `v0.24.0`, tagged on 2026-12-22 (UTC), which was 2026-12-21 in Pacific time, answers it by asking, of each clause, whether a Go port needs it from its host.
 
 <!-- more -->
 
@@ -54,7 +54,7 @@ Both ports require M-1, SP-3, B-MM-1, B-MM-3, H-2, R-1, R-2, R-3 and R-5. The th
 
 M-1 says `memory.grow` must stay cheap: address space reserved up front, and no full-copy growth path. Its threaded witness ran p3multim and asserted that a spawned agent had grown the memory in place. On #1834's head, CI's Ubuntu runner read `InPlace:12 InPlaceOnASpawnedAgent:0`, and the test went red (grave #1835). The guest had run correctly, and its rendezvous held 4 of 4.
 
-But the clause isn't about which agent grows the memory. It's about a grow while a sibling agent could still hold the old image, when ADR 0073 refuses to relocate the memory. On a loaded 4-CPU runner, the host agent had made all 12 grows. M-1 held, and the witness still went red. The repair (#1836) counts the event instead: an in-place grow made while ADR 0073's predicate holds, whichever agent makes it. Over 10 local runs it counted 8 to 11 such grows out of 12 to 15, and under its neuter the threaded arm fails. The closing comment's lesson:
+But the threaded row isn't about which agent grows the memory. The event it reads is a grow made while a sibling agent could still hold the old image, which is when ADR 0073 refuses to relocate. On a loaded 4-CPU runner, the host agent had made all 12 grows. M-1 held, and the witness still went red. The repair (#1836) counts the event instead: an in-place grow made while ADR 0073's predicate holds, whichever agent makes it. Over 10 local runs it counted 8 to 11 such grows out of 12 to 15, and under its neuter the threaded arm fails. The closing comment's lesson:
 
 > A reached-assertion has to name the event the clause is about, not the actor that usually makes it.
 

@@ -30,7 +30,7 @@ Dates are the `CHANGELOG.md` blocks'. The `v0.15.0` tag is dated 2026-11-23 in P
 
 ## Refusing first
 
-First, `v0.13.0` changed what a component may be. Issue #1162, found during a census the chair had ordered, opens: *"A component's core modules are never validated."* Its specimen declares an `i32` result and pushes an `i64`:
+First, `v0.13.0` changed what a component may be. Issue #1162, found during a census the chair had ordered, opens: *"A component's core modules are never validated"*. Its specimen declares an `i32` result and pushes an `i64`:
 
 ``` { .text .fragment }
 (component
@@ -50,7 +50,7 @@ ADR 0114 records Scott's answers on the fork's target: *"GOOS=wasip3"*, *"v0.14.
 
 `v0.14.0` serves a component `wasi:cli`, the clocks, random, `wait-for` and `wait-until`, TCP sockets and name lookup, with the network denied unless granted. C2 is `p3http.go.txt`, an ordinary `net/http` server. Stock Go's reading was committed before any wasip3 build. The fork's build matched it on wasmtime 49.0.3 (10 of 10, offline) and under `burroughs run` (20 of 20, and 5 of 5 under `-race`).
 
-Its last row found grave #1308. It echoes 96 KiB and reads it only after `/quit` and the server's exit. In about 20% of runs Burroughs delivered 69651 bytes of 98405. A socket write was reported complete once its bytes were in a 64 KiB send buffer, and `Close` discarded what the buffer held. wasmtime delivered it. Scott ruled on 2026-11-16 to flush at `Close` under a 2 s deadline (ADR 0127), and C2 was held until the repair landed. The row *"was kept as the reading has it, never relaxed."* The closing comment's lesson:
+Its last row found grave #1308. It echoes 96 KiB and reads it only after `/quit` and the server's exit. In about 20% of runs Burroughs delivered 69651 bytes of 98405. A socket write was reported complete once its bytes were in a 64 KiB send buffer, and `Close` discarded what the buffer held. wasmtime delivered it. Scott ruled on 2026-11-16 to flush the send buffer at `Close` (ADR 0127), and the repair bounds the flush with a 2 s write deadline. C2 was held until it landed. The row *"was kept as the reading has it, never relaxed."* The closing comment's lesson:
 
 > *A completion a guest has received is a promise about the bytes, and a stop may break a promise only to a party that has gone.*
 
@@ -64,7 +64,7 @@ Scott's revised ruling: *"admit it anyway, as a deliberate, named, Burroughs-onl
 
 C3 is `p3multim.go.txt` at GOMAXPROCS 4. Its output and its server's answers matched stock Go's reading 10 of 10, and a rendezvous of four spinning goroutines closed 4 of 4 every run, *"a place only four agents executing at once can reach."* It hashes in 4 KiB writes for a recorded reason: a loop with no call holds off a stop-the-world (#1064, still open).
 
-Grave #1360 came from the same work. The spawn door's witness sampled executing agents every 200 µs over a 50 ms hold, and macOS CI read 2 *"while the output proved 3."* Its rule: *"a timing witness needs a place, not a bound."* On 2026-11-30 the same shape failed in post 11's `v0.12.0` threads witness, and #1448 says why then: *"A faster engine shrinks the window a sample can catch."* That witness now asserts at a rendezvous ([the threads witness](../../docs/threads-witness.md)).
+Grave #1360 came from the same work. The spawn door's witness sampled executing agents every 200 µs over a 50 ms hold, and macOS CI read 2 *"while the output proved 3."* It was #1062's shape again: *"a timing witness needs a place, not a bound."* On 2026-11-30 the same shape failed in post 11's `v0.12.0` threads witness, and #1448 says why then: *"A faster engine shrinks the window a sample can catch."* That witness now asserts at a rendezvous ([the threads witness](../../docs/threads-witness.md)).
 
 ## Filesystem, HTTP and `serve`
 
@@ -88,5 +88,5 @@ That work dug grave #1457. A body whose client has gone must be cut, but the cut
 
 - **The fork is not published.** Each committed guest carries a `PROVENANCE` file naming its fork commit (ADR 0114).
 - **`gate:cm-shared-memory` stays off.** Whether it ever flips was left open on #1370, with the recommendation to keep it off. As read on 2026-12-22 it is still off (ADR 0191).
-- **Windows is unsupported**, and the `v0.17.0` tag lists 27 known limits, each with an open issue.
+- **Windows is unsupported**, and the `v0.17.0` block lists 27 known limits, each with an issue open at the cut.
 - **None of it moved the phase line.** It stood at v1, and in `CLAUDE.md`'s words it is *"Scott's to move."*

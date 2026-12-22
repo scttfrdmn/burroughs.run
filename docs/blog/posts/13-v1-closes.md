@@ -86,7 +86,7 @@ Every closing condition in the plan was discharged:
 - C6 is green;
 - the brief's list of what v1 still lacked is rewritten.
 
-The board did not move from `v0.17.0`: core **63769 pass, 0 fail, 1368 gated**. The block lists 31 known limits, each with an open issue. Scott's word was *"cut"*.
+The board did not move from `v0.17.0`: core **63769 pass, 0 fail, 1368 gated**. The block lists 31 known limits, each with an issue open at the cut. Scott's word was *"cut"*.
 
 ## The line
 
