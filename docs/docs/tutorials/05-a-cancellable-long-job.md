@@ -38,8 +38,7 @@ The guest cannot cancel itself. A stock Go `wasip1` program runs on one thread, 
 that interrupts a running goroutine. It has no system monitor (`haveSysmon = GOARCH != "wasm"`, in `runtime/proc.go`)
 and no asynchronous preemption (`preemptMSupported = false`, in `runtime/os_wasm.go`, where `preemptM`'s body is the
 comment *"No threads, so nothing to do."*). So a goroutine in the guest that waits on a timer runs only when the
-computation yields. Observed at `v0.24.0`: a variant of this guest, with a goroutine that sleeps 100 ms and then calls
-`os.Exit(3)`, computed six blocks, wrote a line after five of them, and exited 0. That goroutine never ran.
+computation yields, and a computation that never blocks never yields.
 
 So the deadline has to be enforced from outside the guest, by the host.
 
@@ -133,5 +132,6 @@ The host relies on one property of Go and one of the engine:
 - **`ErrTerminated` and `ErrClosed` are one state apart.** `Wait` answers `ErrTerminated` for a `_start` that `Close`
   ended while it ran, and `ErrClosed` for one that `Close` came before.
 - **The guest needs nothing from the engine's side of the line.** It is built by stock Go and checks nothing. A guest
-  built by the project's Go fork, whose threads are real, is stopped and closed through the same handle, every thread
-  at once ([`Start` and `WASIP1Process`](../embedding.md#start-and-wasip1process)).
+  built by the project's Go fork, whose threads are real, is stopped and resumed through the same handle
+  ([`Start` and `WASIP1Process`](../embedding.md#start-and-wasip1process)), and its `Close` ends every thread the
+  guest started, as `WASIP1Process.Close`'s documentation says.

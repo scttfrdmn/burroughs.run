@@ -1,12 +1,12 @@
 ---
 date: 2026-12-24
-slug: the-first-measured-speedup
+slug: the-first-measured-thread-speedup
 description: "After `v0.24.0`: threads are measured for throughput for the first time, 6.77× and 6.87× faster at GOMAXPROCS 8 than at 1, no faster on one host core, and the single-threaded gap v5 has to close"
 categories: [Building Burroughs]
 written: 2026-12-24
 ---
 
-# 17. The first measured speedup
+# 17. The first measured thread speedup
 
 *Drafted 2026-12-24 from main after `v0.24.0`, in work no release carries yet: ADRs 0195, 0196, 0199 and 0201, the `[Unreleased]` block of `CHANGELOG.md`, the v0.25.0 plan (#1845), and the comments that posted the figures on #1850, #1853 and #1854. Issue states are as read on that day and will move. Corrections welcome.*
 
@@ -75,11 +75,12 @@ Threads scale, and a single thread is slow. B3 (#1850, task 398, 12 rounds) time
 
 That gap is v5's work. Scott's bar, given in session on 2026-12-22, is *"I would desire matching existing engines (single threaded) for now, if we do better, great"*, and his plan-mode answer names the engine: *"wazero's compiler, wasmtime as context."* ADR 0196 turned it into a threshold before B3 ran: a Set P geomean of the tier's time over wazero's of at most 1.10, with no program above 1.50. From B3's baseline, the tier must be about 68× faster than the interpreter on Set P. wasmtime is Cranelift, whose parity contract §1 rules out as a goal, so it is context, and no threshold reads it.
 
-The tier's form is B4's decision doc. As read on 2026-12-24, ADR 0202 is a proposal on an open PR, not merged: machine code from an SSA pipeline ported from wazero's, on amd64 and arm64, with every other platform running the interpreter. §10.1's contract text stays held for Scott's sign-off.
+The tier's form is B4's decision doc. As read on 2026-12-24, ADR 0202 is on an open PR (#1882), not merged: machine code from an SSA pipeline ported from wazero's, on amd64 and arm64, with every other platform running the interpreter. §10.1's contract text stays held for Scott's sign-off.
 
 ## What it did not do
 
-- **No release.** The figures are on main, in `[Unreleased]`, and `v0.24.0` is the current release.
+- **No release.** C1's and C2's figures are on main, in ADRs 0199 and 0201 and in `[Unreleased]`. B3's are on #1850.
+  `v0.24.0` is the current release.
 - **No gate flips,** and nothing of the compiler tier is built.
 - **No threshold judged these figures.** C1 and C2 recorded the first thread-scaling figure. Whether closing condition 5 is met is read at the cut.
 
