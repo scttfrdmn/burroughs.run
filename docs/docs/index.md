@@ -112,6 +112,7 @@ This site has no page on C2, C3, C4, C5, C6, C7 or C8, or on the census's witnes
   2. [Run a Go program built for WASI preview 1](tutorials/02-wasip1-go-program.md)
   3. [Load a component and call typed exports](tutorials/03-components.md)
   4. [Traps, refusals, gates and the environment switches](tutorials/04-traps-and-refusals.md)
+  5. [A cancellable long job](tutorials/05-a-cancellable-long-job.md)
 - **[Concepts](concepts.md)**: the contract in plain terms, gates, conformance, and the trap / refused / declined /
   unsupported / gated vocabulary.
 - **[Known limits and status](limits-and-status.md)**: what is and is not supported, with issue numbers.

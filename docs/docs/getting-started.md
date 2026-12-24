@@ -123,3 +123,4 @@ default each request on an instance of its own (since `v0.17.0`, `--max-instance
 - [Run a Go program compiled to `wasip1`](tutorials/02-wasip1-go-program.md)
 - [Call a component's typed exports](tutorials/03-components.md)
 - [What Burroughs refuses, and why](tutorials/04-traps-and-refusals.md)
+- [Run a long job, and cancel it from Go](tutorials/05-a-cancellable-long-job.md)

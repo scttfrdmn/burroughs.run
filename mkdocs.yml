@@ -69,6 +69,7 @@ nav:
           - Run a wasip1 Go program: docs/tutorials/02-wasip1-go-program.md
           - Components: docs/tutorials/03-components.md
           - Traps, refusals and gates: docs/tutorials/04-traps-and-refusals.md
+          - A cancellable long job: docs/tutorials/05-a-cancellable-long-job.md
       - Concepts: docs/concepts.md
       - Known limits and status: docs/limits-and-status.md
       - The v0.12.0 threads witness: docs/threads-witness.md

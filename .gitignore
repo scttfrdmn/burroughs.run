@@ -5,6 +5,7 @@
 # Built by scripts/run-examples.sh in CI (about 2.6 MB); never committed
 /examples/wasip1/guest.wasm
 /examples/wasip1/out/
+/examples/longjob/guest.wasm
 # Component fixtures, fetched from the engine repository at the release tag
 /examples/testdata/
 /examples/component/testdata/

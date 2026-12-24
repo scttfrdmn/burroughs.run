@@ -40,8 +40,8 @@ echo "run-examples: scratch $work"
 export GOFLAGS=-mod=mod
 export GOWORK=off
 
-# 1. Point every host module at the tag. (The wasip1 guest has no dependency.)
-for mod in embed-core refusals component describe wasip1/host; do
+# 1. Point every host module at the tag. (The wasip1 guests have no dependency.)
+for mod in embed-core refusals component describe wasip1/host longjob/host; do
   (cd "$ex/$mod" && go mod edit -require="github.com/scttfrdmn/burroughs@$tag" && go mod tidy)
 done
 
@@ -55,8 +55,9 @@ while IFS= read -r f || [ -n "$f" ]; do
   cp "$ex/testdata/$f" "$ex/component/testdata/$f"
 done < "$root/examples/fixtures.txt"
 
-# 3. Build the wasip1 guest with the stock toolchain, and the CLI at the tag.
+# 3. Build the wasip1 guests with the stock toolchain, and the CLI at the tag.
 (cd "$ex/wasip1/guest" && GOOS=wasip1 GOARCH=wasm go build -o ../guest.wasm .)
+(cd "$ex/longjob/guest" && GOOS=wasip1 GOARCH=wasm go build -o ../guest.wasm .)
 mkdir -p "$work/bin"
 (cd "$ex/embed-core" && go build -o "$work/bin/burroughs" github.com/scttfrdmn/burroughs/cmd/burroughs)
 export PATH="$work/bin:$PATH"
@@ -94,6 +95,7 @@ run refusals-threads0 refusals   examples/refusals/output-threads0.txt BURROUGHS
 run wasip1-host      wasip1/host examples/wasip1/output.txt
 run component        component   examples/component/output.txt
 run describe         describe    examples/describe/output.txt
+run longjob          longjob/host examples/longjob/output.txt
 
 # 4. The CLI transcripts the docs show.
 "$ex/cli/run-transcripts.sh" "$ex" "$work/transcripts"

@@ -33,8 +33,8 @@ disagree, the engine wins; every page is marked work in progress.
 
 - **`scripts/run-examples.sh`** resolves the latest Burroughs release tag through the GitHub API
   (`scripts/latest_tag.py`), copies `examples/` to scratch, points each `go.mod` at that tag, fetches the component
-  fixtures listed in `examples/fixtures.txt` from the engine repository at the tag, builds the `wasip1` Go guest
-  (`GOOS=wasip1 GOARCH=wasm`) and the `burroughs` CLI, runs every example and CLI session, and fails on any
+  fixtures listed in `examples/fixtures.txt` from the engine repository at the tag, builds the two `wasip1` Go guests
+  (`examples/wasip1/guest` and `examples/longjob/guest`, `GOOS=wasip1 GOARCH=wasm`) and the `burroughs` CLI, runs every example and CLI session, and fails on any
   difference from the committed expected output. `--update` rewrites the expected files instead (review the diff:
   the docs include those files). `BURROUGHS_TAG=vX.Y.Z` tests a specific release.
 - **`scripts/release_snippet.py`** fetches `CHANGELOG.md` at the latest tag and writes that version's lead paragraphs

@@ -1,0 +1,13 @@
+Start returned: the job runs on a goroutine of its own
+job: counting the primes below 100000000, in 1000 blocks
+job: block 1 of 1000: 9592 primes below 100000
+Stop: the job is held at a safepoint
+while stopped: no progress for 300ms
+Resume: the job goes on
+job: block 2 of 1000: 17984 primes below 200000
+the job has 1s more; Ctrl-C cancels it sooner
+stopped watching: the job's deadline passed
+Close: <nil>
+Wait: exit code 0, err burroughs: the call was ended by Close: wasi: _start: burroughs: thread terminated by shutdown: thread 1 ended at a safepoint after `Close`, so "_start" did not complete (contract §2 T-5.4)
+errors.Is(err, burroughs.ErrTerminated): true
+Stop after Close: burroughs: the instance is closed: instance is closed: this instance is closed, so a stop has no world to bring to a safepoint (contract §2 T-5.4, §5 H-3)

@@ -337,6 +337,9 @@ func (p *WASIP1Process) Close() error
   program with real threads, is stopped and resumed through the handle while `_start` is inside its first write, the
   threads it started are named, and it completes with stock Go's output. The fork is not published.
 
+[Tutorial 5](tutorials/05-a-cancellable-long-job.md) runs a long job built by stock Go through the handle: it prints
+the job's progress, stops and resumes it, and closes it at a deadline or on Ctrl-C.
+
 **There is no host-started spawn and no embedder host function** in the public API: Scott's ruling on #657 declined
 both, so an embedder can join and end the threads a guest starts but cannot start one.
 
