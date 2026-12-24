@@ -175,8 +175,8 @@ to W6 and W8, not "W2 to W8". #1791 is a property with no witness yet, not a liv
 
 - **[Docs](docs/index.md)**: install, the CLI, the Go API, five tutorials, concepts, limits and the roadmap. Every
   example program on those pages is run by this site's CI against the latest Burroughs release.
-- **[Blog](blog/index.md)**: *Building Burroughs*, an eleven-part story of how the engine and its unusual process were
-  built, from an empty repository to `v0.12.0`.
+- **[Blog](blog/index.md)**: *Building Burroughs*, a seventeen-part story of how the engine and its unusual process were
+  built, from an empty repository to `v0.24.0`, and to the first measured thread speedup after it.
 - **[GitHub](https://github.com/scttfrdmn/burroughs)**: the code, the `CHANGELOG.md`, the decision records, and the
   issue tracker, where the project's status lives.
 

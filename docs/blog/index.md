@@ -8,13 +8,13 @@ hide:
 
 # Building Burroughs: a development story
 
-*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
+*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, and given post 17, from main after `v0.24.0`, on 2026-12-24, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
 
 > The B5000 favored ALGOL. Burroughs favors Go.
 
 **Burroughs** ([burroughs.run](https://burroughs.run)) is a WebAssembly runtime written in pure Go, with no cgo and no dependencies outside the standard library. Its design is built around one guest language, Go. It runs any spec-conforming module correctly, and where a design tradeoff exists, Go wins. The name comes from the Burroughs Large Systems (the B5000, 1961), which were stack machines designed so that one high-level language would run best on them. Wasm is a stack machine too.
 
-These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.24.0` on 2026-12-22: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
+These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.24.0` on 2026-12-22, and the first measured thread speedup on main after it: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
 
 - **Scott** (Scott Friedman), the owner, who makes the decisions.
 - **chat-Claude**, who wrote the host contract and reviews the architecture, reached through Scott. When it issues rulings it is often called "the chair".
@@ -68,3 +68,5 @@ These are counted from the `v0.24.0` tag and from the tracker on the day of writ
 - 215 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).
 - A `CHANGELOG.md` of about 27,900 lines at `v0.24.0` (about 19,700).
 - The core spec board at `v0.24.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files, the same as at `v0.12.0`. What has moved since is read on the lanes beside it and in the programs that run, posts 12 to 16.
+
+On main after the tag, in no release yet, the first figures for speed were measured on janus between 2026-12-23 and 2026-12-24 (post 17). With threads, three of the Benchmarks Game's benchmarks run 6.77× faster at GOMAXPROCS 8 than at 1 by geomean, and go-notebook's ensemble notebook 6.87× faster (ADRs 0199 and 0201). On one thread, the interpreter is 74.9× slower than wazero's compiler on ADR 0196's Set P, by geomean (#1850).
