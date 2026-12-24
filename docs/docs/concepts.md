@@ -266,5 +266,6 @@ async-typed sync lift, 0184 for an async-typed sync lift's exclusive hold, 0185 
 segment, 0186 for a cross-component callee's failure locking the instance, 0187 for a stream or future end moving
 between instances, 0188 for guest-defined resources, 0189 for the sync stream copy, 0191 for v4's census of §§2–8,
 0192 for a sync lower of a cross-component callee that can block, 0193 for a host call of a sync lift whose result is
-a stream or future, and 0194 for v5, the compiler tier) all resolve there. Work, bugs
+a stream or future, 0194 for v5, the compiler tier, 0196 for v5's method, and 0199 and 0201 for the first
+thread-scaling figures) all resolve there. Work, bugs
 ("graves") and roadmap live in GitHub issues and milestones.

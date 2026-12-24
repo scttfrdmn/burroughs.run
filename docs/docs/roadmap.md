@@ -59,7 +59,8 @@ mechanisms a Go port requires narrows what a compiler must carry. The plan has f
 What stays open outside the plan is filed:
 - **the component-model lane's other declines**, mapped at `v0.24.0` to the defects whose repair would answer them
   ([Known limits](limits-and-status.md#limits-on-default-on-paths-from-v0240s-release-notes)). They go on beside v5
-  as `0.x` releases;
+  as `0.x` releases. What the build of #1763 left refused is filed with its triggers
+  ([#1869](https://github.com/scttfrdmn/burroughs/issues/1869));
 - **the gaps the census found**, each filed with its trigger: K1's reading found that a goroutine spinning with no
   call hangs a collection on every wasm Go port, so no `wasip3` Go program reaches SP-1
   ([#1814](https://github.com/scttfrdmn/burroughs/issues/1814)), and W5's witness work found that, behind

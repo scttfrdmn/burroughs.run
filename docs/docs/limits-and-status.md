@@ -908,6 +908,7 @@ complete.
   [above](#behind-gatestack-switching-off-by-default)).
 - **A compiler.** v5, the rung after v4, is a compiler tier (contract §10.1) behind a gate, with the interpreter kept
   as its oracle, drawn on Scott's word of 2026-12-21 (ADR 0194). It is the phase since 2026-12-22 (ADR 0195,
-  [above](#phase)), and nothing of it is built: the method, a cross-engine harness and the baselines come first, and
-  §10.1 stays open until the tier's form is chosen by decision doc, with its contract text on Scott's sign-off.
+  [above](#phase)), and nothing of it is built. Its method (ADR 0196), its cross-engine harness and its baselines
+  ([#1850](https://github.com/scttfrdmn/burroughs/issues/1850)) came first and are done. §10.1 stays open until the
+  tier's form is chosen by decision doc, with its contract text on Scott's sign-off.
 - **Production hardening against hostile modules** is a stated non-goal of contract v0.1 (§1.4).

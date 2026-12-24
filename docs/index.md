@@ -174,9 +174,10 @@ As of `v0.24.0` (the release quoted below, when this page was last re-read):
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 
-The release notes below are `v0.24.0`'s, quoted from the tag, and `v0.24.0` is still the latest release. Their last
-word on the phase, that moving the line is Scott's, was true when the tag was cut. He moved it to v5 on 2026-12-22, at
-the v0.25.0 plan's approval, and main's CHANGELOG marks that sentence as superseded by ADR 0195. Three of the block's
+The release notes below are `v0.24.0`'s, quoted from the tag, and `v0.24.0` is still the latest release. What they
+say of the phase, that it has been v4 since 2026-12-19 and that moving the line is Scott's, was true when the tag was
+cut. He moved it to v5 on 2026-12-22, at the v0.25.0 plan's approval (ADR 0195), and main's CHANGELOG marks the
+second of those sentences as superseded. Three of the block's
 statements are wrong, and they are corrected on main's CHANGELOG under a marker
 ([#1839](https://github.com/scttfrdmn/burroughs/issues/1839)), with the tag's copy, quoted here, unchanged. Three
 graves, not four, were found on main after the `v0.23.0` tag, since #1783 was filed before it. The witnesses are W2
