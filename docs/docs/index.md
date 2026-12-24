@@ -16,7 +16,8 @@ is how that is checked. Where a design choice has to favour one kind of guest, i
 
 The pipeline is decoder, then internal form, then validator, then interpreter. **There is no compiler.** The
 published ladder draws one as v5, the rung after v4: a compiler tier behind a gate, with the interpreter kept as its
-oracle (ADR 0194). The phase is still v4, and nothing of the tier is built.
+oracle (ADR 0194). Since 2026-12-22, after `v0.24.0`'s tag, v5 is the phase, on Scott's word, and Go assembly counts
+as pure Go, with cgo still excluded (ADR 0195). Nothing of the tier is built.
 
 ## Status at v0.24.0, in one screen
 

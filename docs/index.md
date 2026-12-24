@@ -27,7 +27,8 @@ guest code at once on OS threads, and garbage collection across them.**
 
 ## What it is
 
-- **Pure Go.** No cgo, and no dependency outside the Go standard library. The module is
+- **Pure Go.** No cgo, and no dependency outside the Go standard library. Since 2026-12-22 Go assembly counts as pure
+  Go, on Scott's answer *"Yes, assembly allowed, no cgo"* (ADR 0195). The module is
   `github.com/scttfrdmn/burroughs`, and Burroughs is a library first: its CLI's `burroughs run` goes through the same
   public API and nothing else.
 - **Go-partisan, correctness-neutral.** Burroughs' host contract (threads, preemption, the memory model at host
@@ -37,7 +38,8 @@ guest code at once on OS threads, and garbage collection across them.**
   priorities, never in correctness.
 - **An interpreter.** The pipeline is decoder, internal form, validator, interpreter. There is no compiler. Since
   2026-12-21 the roadmap's ladder draws one as v5, the rung after v4: a compiler tier behind a gate, with the
-  interpreter kept as its oracle (ADR 0194). The phase is still v4, and nothing of the tier is built.
+  interpreter kept as its oracle (ADR 0194). Since 2026-12-22 v5 is the phase (ADR 0195), and nothing of the tier is
+  built.
 - **A research engine first.** Production hardening against hostile modules is a stated non-goal of the current
   contract (v0.1).
 
@@ -121,8 +123,19 @@ As of `v0.24.0` (the release quoted below, when this page was last re-read):
   (64-bit) are built and tested; Windows
   runs the tests in a separate CI workflow as a measurement, not a gate, and is unsupported. Since `v0.18.0` a linear
   memory reserves address space on Windows too.
-- **The phase.** Burroughs is in v4, the Go port's host contract, since Scott moved the phase line on 2026-12-19,
-  ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) after the `v0.23.0` cut (ADR 0190). v4 answers
+- **The phase.** Burroughs is in v5, a compiler tier, since Scott moved the phase line on 2026-12-22, after the
+  `v0.24.0` cut. Approving the v0.25.0 plan ([#1845](https://github.com/scttfrdmn/burroughs/issues/1845)) in plan mode,
+  he answered *"Move to v5 at approval"* (ADR 0195, superseding ADR 0190). v5's end point is ADR 0194's: every suite
+  and lane green on the tier, with no answer differing from the interpreter's; every census requirement witness
+  passing on it; the reference set faster under it than under the interpreter, by a threshold pre-registered before
+  the first measurement; and its flip its own stamped event. Scott's bar is registered beside the speedup, not
+  instead of it: parity, single-threaded, with wazero's compiler, with wasmtime as context. Since the move, ADR 0196
+  has fixed v5's method, with both thresholds pre-registered, and the first baselines are posted on
+  [#1850](https://github.com/scttfrdmn/burroughs/issues/1850). Nothing of the tier is built: §10.1's form is not yet
+  chosen on main, and its contract text is held for Scott's sign-off. No gate flipped with the move, and `v0.25.0` is
+  not released. v4's remainder runs beside v5 on milestone 23.
+  v4, the Go port's host contract, ran from 2026-12-19 to 2026-12-22, on Scott's ruling on
+  [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) after the `v0.23.0` cut (ADR 0190). v4 answered
   contract §10.6 clause by clause. A clause of §§2–8 is a reference host requirement when three things hold: a Go
   program the Phase 4 fork builds exercises it on a public path, judged by stock Go's output; the witness shows the
   clause was reached; and every other mechanism a Go port could use instead is ruled out with its reason. Otherwise it is a Burroughs
@@ -134,10 +147,9 @@ As of `v0.24.0` (the release quoted below, when this page was last re-read):
   resolved** on Scott's stamp of 2026-12-21 ([#15](https://github.com/scttfrdmn/burroughs/issues/15)): contract §10
   carries the census as a table, and the same stamp amended §8 M-2's MUST to a SHOULD, with the trigger that makes it
   a MUST again ([#1809](https://github.com/scttfrdmn/burroughs/issues/1809)). v4's six closing conditions are
-  [read as met against main on #1804](https://github.com/scttfrdmn/burroughs/issues/1804#issuecomment-7938168662), and
-  moving the phase line is Scott's. **The rung after v4 is drawn:** v5, a compiler tier behind a gate, with the
-  interpreter kept as its oracle, on Scott's word of 2026-12-21
-  ([#1833](https://github.com/scttfrdmn/burroughs/issues/1833), ADR 0194). Nothing of it is built.
+  [read as met against main on #1804](https://github.com/scttfrdmn/burroughs/issues/1804#issuecomment-7938168662) for
+  the cut. **The rung after v4 was drawn** on Scott's word of 2026-12-21
+  ([#1833](https://github.com/scttfrdmn/burroughs/issues/1833), ADR 0194): v5, the phase now.
   v3, component model and WASI 0.3, ran from 2026-12-11, after `v0.20.0` discharged v2's closing conditions (ADR
   0168). v3's artifacts were built ahead of the line. **Its
   closing conditions are set on `v0.21.0`'s plan** ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617)).
@@ -162,9 +174,10 @@ As of `v0.24.0` (the release quoted below, when this page was last re-read):
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 
-The release notes below are `v0.24.0`'s, quoted from the tag. Their last word on the phase, that moving the line is
-Scott's, still holds when this page was re-read: the phase is v4, and milestone 25 (`v5 compiler tier`) holds no
-issue. Three of the block's statements are wrong, and they are corrected on main's CHANGELOG under a marker
+The release notes below are `v0.24.0`'s, quoted from the tag, and `v0.24.0` is still the latest release. Their last
+word on the phase, that moving the line is Scott's, was true when the tag was cut. He moved it to v5 on 2026-12-22, at
+the v0.25.0 plan's approval, and main's CHANGELOG marks that sentence as superseded by ADR 0195. Three of the block's
+statements are wrong, and they are corrected on main's CHANGELOG under a marker
 ([#1839](https://github.com/scttfrdmn/burroughs/issues/1839)), with the tag's copy, quoted here, unchanged. Three
 graves, not four, were found on main after the `v0.23.0` tag, since #1783 was filed before it. The witnesses are W2
 to W6 and W8, not "W2 to W8". #1791 is a property with no witness yet, not a live defect.
