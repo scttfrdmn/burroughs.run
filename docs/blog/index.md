@@ -8,13 +8,13 @@ hide:
 
 # Building Burroughs: a development story
 
-*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, and given post 17, from main after `v0.24.0`, on 2026-12-24, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
+*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, given post 17, from main after `v0.24.0`, on 2026-12-24, and extended to `v0.25.0` on 2026-12-28, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
 
 > The B5000 favored ALGOL. Burroughs favors Go.
 
 **Burroughs** ([burroughs.run](https://burroughs.run)) is a WebAssembly runtime written in pure Go, with no cgo and no dependencies outside the standard library. Its design is built around one guest language, Go. It runs any spec-conforming module correctly, and where a design tradeoff exists, Go wins. The name comes from the Burroughs Large Systems (the B5000, 1961), which were stack machines designed so that one high-level language would run best on them. Wasm is a stack machine too.
 
-These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.24.0` on 2026-12-22, and the first measured thread speedup on main after it: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
+These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.25.0` on 2026-12-28: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
 
 - **Scott** (Scott Friedman), the owner, who makes the decisions.
 - **chat-Claude**, who wrote the host contract and reviews the architecture, reached through Scott. When it issues rulings it is often called "the chair".
@@ -28,7 +28,7 @@ Every post in the series, in order. The table is generated from the posts at bui
 
 ## The timeline at a glance
 
-Dates are the dated blocks in `CHANGELOG.md`. Five git tags carry a date one day earlier than their block, in Pacific time: `v0.7.0` (tagged 2026-10-08), `v0.8.0` (tagged 2026-10-17), `v0.12.0` (tagged 2026-10-27), `v0.15.0` (tagged 2026-11-23) and `v0.24.0` (tagged 2026-12-21).
+Dates are the dated blocks in `CHANGELOG.md`. Six git tags carry a date one day earlier than their block, in Pacific time: `v0.7.0` (tagged 2026-10-08), `v0.8.0` (tagged 2026-10-17), `v0.12.0` (tagged 2026-10-27), `v0.15.0` (tagged 2026-11-23), `v0.24.0` (tagged 2026-12-21) and `v0.25.0` (tagged 2026-12-27).
 
 | Release | Date | Headline |
 |---|---|---|
@@ -55,18 +55,19 @@ Dates are the dated blocks in `CHANGELOG.md`. Five git tags carry a date one day
 | `v0.22.0` | 2026-12-16 | The component-model lane's wrong answers are repaired, and a component is validated at load |
 | `v0.23.0` | 2026-12-19 | Six async divergences repaired and the five largest declines built; the phase line moves to v4 |
 | `v0.24.0` | 2026-12-22 | v4's census: each clause of contract §§2–8 classed for two `GOOS=wasip3` ports, and §10.6 resolved |
+| `v0.25.0` | 2026-12-28 | v5 opens: the method, the baselines, the compiler tier's form and its first slice behind an off build tag, and §10.1 resolved |
 
 There is no `v0.1.0` or `v0.2.0`. Post 2 explains why.
 
-## Some numbers, as of 2026-12-22
+## Some numbers, as of 2026-12-28
 
-These are counted from the `v0.24.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in parentheses.
+These are counted from the `v0.25.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in parentheses.
 
-- 865 commits (595) reachable from the `v0.24.0` tag (`git rev-list --count v0.24.0`), most of them squash-merged PRs.
-- 194 decision records in `docs/decisions/` at `v0.24.0` (110).
-- 11 law families in `docs/laws/` at `v0.24.0`, about 5,800 lines (11, about 5,600).
-- 215 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).
-- A `CHANGELOG.md` of about 27,900 lines at `v0.24.0` (about 19,700).
-- The core spec board at `v0.24.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files, the same as at `v0.12.0`. What has moved since is read on the lanes beside it and in the programs that run, posts 12 to 16.
+- 889 commits (595) reachable from the `v0.25.0` tag (`git rev-list --count v0.25.0`), most of them squash-merged PRs.
+- 203 decision records in `docs/decisions/` at `v0.25.0` (110).
+- 11 law families in `docs/laws/` at `v0.25.0`, about 5,800 lines (11, about 5,600).
+- 217 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).
+- A `CHANGELOG.md` of about 28,600 lines at `v0.25.0` (about 19,700).
+- The core spec board at `v0.25.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files, the same as at `v0.12.0`. What has moved since is read on the lanes beside it and in the programs that run, posts 12 to 18.
 
-After the tag, in no release yet, threads were measured for throughput for the first time, on janus between 2026-12-23 and 2026-12-24 (post 17). Three of the Benchmarks Game's benchmarks run 6.77× faster at GOMAXPROCS 8 than at 1 by geomean, and go-notebook's ensemble notebook 6.87× faster (ADRs 0199 and 0201, on main). On one thread, the first cross-engine baseline has the interpreter 74.9× slower than wazero's compiler on ADR 0196's Set P, by geomean (#1850).
+`v0.25.0` carries the first throughput figures for threads, measured on janus between 2026-12-23 and 2026-12-24 (post 17). Three of the Benchmarks Game's benchmarks run 6.77× faster at GOMAXPROCS 8 than at 1 by geomean, and go-notebook's ensemble notebook 6.87× faster (ADRs 0199 and 0201). On one thread, the first cross-engine baseline has the interpreter 74.9× slower than wazero's compiler on ADR 0196's Set P, by geomean (#1850). Under the `burroughs_compiler` build tag, which is off, 654 of the core board's modules compile, and no answer differs from the interpreter's (post 18).
