@@ -4,8 +4,17 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.24.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.23.0` and `v0.24.0`, no non-test file in the
+*Written against `v0.25.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.24.0` and `v0.25.0`, no non-test file in the
+root package changed**, and the release adds no exported identifier. What an embedder sees change is inside
+`internal/component` and `internal/wasi`: a component instantiates a core module or a component it imports or
+aliases, passes utf16 and latin1+utf16 strings to another component, and moves an own or borrow parameter across an
+async cross-component call (ADR 0198); a canon over a 64-bit memory is declined by name where it was refused as
+invalid ([below](#loading)); a `Component.Call` of a sync export whose result is an own traps where the reference's
+`lift_own` would, before refusing the own ([below](#component)); and a preview-1 read checks every guest buffer
+before it reads (ADR 0197; [below](#wasi-preview-1)). The compiler tier's first slice is in the
+module behind the `burroughs_compiler` build tag, off by default, and a default build does not contain it (ADR
+0203). **Between `v0.23.0` and `v0.24.0`, no non-test file in the
 root package changed**, and the release adds no exported identifier. What an embedder sees change is inside
 `internal/component`: a sync lower of another component's async lift runs (ADR 0192; [below](#loading)), and a
 `Component.Call` of an export lifted with the sync ABI whose result is a stream or future runs before it declines
@@ -262,6 +271,10 @@ The capability model (decision 0083):
   then fails with `Bad file number` (EBADF).
 - **Paths are confined to the grant's resolved root.** A `..`, an absolute path or a symlink pointing outside it
   cannot escape, for reads or writes. Writes are confined with `os.Root`.
+- **A read's buffers are checked before it reads** (since `v0.25.0`, ADR 0197): `fd_read`, `fd_pread` and
+  `random_get` answer `EFAULT` for a buffer outside guest memory and read nothing, so the host's allocation is
+  bounded by the guest's memory. Before, `fd_read` allocated a host buffer of the guest's iovec length first (grave
+  [#1498](https://github.com/scttfrdmn/burroughs/issues/1498)).
 - **Read-only by default.** A write under a read-only grant fails with `ENOTCAPABLE`, which a Go guest reports as
   `Capabilities insufficient` (observed).
 - **`Writable: true`** makes a scratch grant. It enables `path_create_directory`, `path_unlink_file`,
@@ -382,11 +395,11 @@ all of GC's region, and #1138's stop latency for a large `array.new*` applies to
 
 **There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
 `FeatureStackSwitching`, a module using them is refused as `ErrGated`: on the core and `wasip1` paths, and since
-`v0.21.0` inside a component too (observed at `v0.24.0`, as at `v0.23.0`, with a GC struct type: `burroughs run`
+`v0.21.0` inside a component too (observed at `v0.25.0`, as at `v0.24.0`, with a GC struct type: `burroughs run`
 exits 6). Until `v0.21.0` the component path's error matched none of the sentinels and the CLI exited 1 (grave
 [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
-`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.24.0` through `burroughs
-run`, as at `v0.23.0`).
+`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.25.0` through `burroughs
+run`, as at `v0.24.0`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 
@@ -499,7 +512,15 @@ At load:
   core module's index. Before, it was decoded and run
   ([#1162](https://github.com/scttfrdmn/burroughs/issues/1162)).
 - **since `v0.13.0`**, a canon lower whose `realloc` is not `(i32 i32 i32 i32) -> i32` returns `ErrInvalid`, at
-  instantiation and before anything runs.
+  instantiation and before anything runs. **Since `v0.25.0`** a canon whose memory is 64-bit is declined before that
+  check, by name, and returns `ErrUnsupported`: the component is valid, and its realloc is the 64-bit
+  `(i64 i64 i64 i64) -> i64`, but the runtime carries only 32-bit pointers into a canonical memory. Before, it
+  returned `ErrInvalid` at the realloc check (grave [#1887](https://github.com/scttfrdmn/burroughs/issues/1887)).
+  Building 64-bit pointers is [#1888](https://github.com/scttfrdmn/burroughs/issues/1888).
+- **since `v0.25.0`**, a component's instantiation of a core module or a component it imports or aliases is resolved,
+  as one of a module it defines is, where it was declined by name
+  ([#1668](https://github.com/scttfrdmn/burroughs/issues/1668)). A top-level core module import is still refused by
+  name at its instantiation, since the outermost host supplies no core module.
 - **since `v0.14.0`**, a canon option the component model's validation rules refuse returns `ErrInvalid`, where it
   used to load and run ([#1314](https://github.com/scttfrdmn/burroughs/issues/1314)): `async` on a function type
   that is not async; `callback` without `async`; `async` with `post-return`; `callback` or `post-return` on a lower;
@@ -537,11 +558,11 @@ on an empty set never returns, as in the component model's pinned reference and 
 ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128). ADR 0128 records a limit that comes with
 the repair: after a guest wait ends, an embedder program that later deadlocks outside any guest wait may hang for a
 while where it would have died with Go's fatal. **`v0.22.0` keeps this for every public call, and so do
-`v0.23.0` and `v0.24.0`**, as `wasmtime run`
+`v0.23.0`, `v0.24.0` and `v0.25.0`**, as `wasmtime run`
 does: its *"deadlock detected"* trap (ADR 0178) answers only a call marked exclusive, as wasmtime 49.0.3's
 `call_async` holds its store, and `Component.Call`, `ComponentConfig.Run` and `burroughs run` mark nothing. The
 upstream suite's lane makes such calls, through an internal package; the public API has no way to. (Read from the code at
-`v0.24.0`: `internal/component/deadlock.go` is unchanged since `v0.23.0`, and the root package never marks a call
+`v0.25.0`: `internal/component/deadlock.go` is unchanged since `v0.23.0`, and the root package never marks a call
 exclusive.)
 
 **A call between two components nested in one component carries a handle only by moving or lending it**
@@ -552,12 +573,21 @@ the async arms (ADR 0187, [#1674](https://github.com/scttfrdmn/burroughs/issues/
 crosses a sync call carrying its rep, with its `borrow` lent for the call (ADR 0188,
 [#1251](https://github.com/scttfrdmn/burroughs/issues/1251)). The rest is still refused by name at the call: a host
 resource's `borrow`, a handle nested in an aggregate, the async arms' handles past a parameter end, and `error-context`
-([#1317](https://github.com/scttfrdmn/burroughs/issues/1317)). Three more are declined to their own issues: a
-non-number element's end ([#1747](https://github.com/scttfrdmn/burroughs/issues/1747)), a cross-component lower's stream or
-future result ([#1746](https://github.com/scttfrdmn/burroughs/issues/1746)), and a guest type's handle on an async
-call's arms ([#1763](https://github.com/scttfrdmn/burroughs/issues/1763)). Through `Component.Call` such a refusal is
-`ErrUnsupported`, whether or not it locked the instance (read from `Component.Call` at `v0.23.0`; `component.go` is unchanged at
-`v0.24.0`). Before `v0.14.0`, the
+([#1317](https://github.com/scttfrdmn/burroughs/issues/1317)). Two more are declined to their own issues: a
+non-number element's end ([#1747](https://github.com/scttfrdmn/burroughs/issues/1747)) and a cross-component lower's
+stream or future result ([#1746](https://github.com/scttfrdmn/burroughs/issues/1746)). **Since `v0.25.0`** a guest
+type's own or borrow parameter crosses an async call too, where it was declined to
+[#1763](https://github.com/scttfrdmn/burroughs/issues/1763): it moves on the callee's entry, the callee's
+`task.return` and `task.cancel` trap on a borrow it still holds, and the caller's lend ends where the call's
+resolution is delivered to it, as the pin places it (ADR 0198). wasmtime 49.0.3 ends the lend at the resolution. A
+guest handle in an async call's result, in a spilled parameter list, or as a parameter of an async-typed sync lift is
+still refused by name ([#1869](https://github.com/scttfrdmn/burroughs/issues/1869)). Since `v0.25.0` a string
+crosses in utf16 and latin1+utf16 as well as utf8, as the reference model's `load_string_from_range` and
+`store_string` do ([#1663](https://github.com/scttfrdmn/burroughs/issues/1663)), and a sibling's canon lift of
+`resource.new`, `resource.drop` or `resource.rep` is called as any lift is, where every lower of one bound a stub
+that refused at the call. Through `Component.Call` such a refusal is
+`ErrUnsupported`, whether or not it locked the instance (read from `Component.Call` at `v0.23.0`; `component.go` is
+unchanged at `v0.24.0` and `v0.25.0`). Before `v0.14.0`, the
 handle crossed as a raw table index, and the callee read whatever its own table held at that index. Since `v0.16.0`, such a caller is resolved at its
 callee's `task.return` and the callee runs on to its exit, as the pin resolves it, and a callee's trap locks the
 store ([#1384](https://github.com/scttfrdmn/burroughs/issues/1384), ADR 0136). Before, a callee that returned and then
@@ -647,6 +677,13 @@ func (c *Component) Handler() http.Handler // since v0.16.0; see Serving HTTP, b
   [#1384](https://github.com/scttfrdmn/burroughs/issues/1384)), by name and before the guest runs, since `Call` has no
   table to take the handle into. It used to run the guest and trap its `task.return`, locking the store. So,
   still, is an export with an async (callback) lift whose result is a stream or future (ADR 0193).
+- **A sync export whose result is an `own` runs, and its handle is read before it is refused** (since `v0.25.0`,
+  part of [#1763](https://github.com/scttfrdmn/burroughs/issues/1763)). `Call` reads the handle with the reference's
+  four `lift_own` traps first: an index the table does not hold, another resource type, a lend in progress, and a
+  borrow, so a handle the reference traps on traps the call. A handle that passes is still refused by name and left in the guest's
+  table, so `Call` hands you nothing new. Before, the own was refused before its handle was read, so a guest
+  returning a handle of the wrong resource type was declined where the reference traps. Handing a guest own to an
+  embedder is [#1869](https://github.com/scttfrdmn/burroughs/issues/1869).
 - **An export lifted with the sync ABI whose result is a stream or future runs, then is declined** (since `v0.24.0`,
   ADR 0193, [#1673](https://github.com/scttfrdmn/burroughs/issues/1673)), where the end's element is a number or
   there is none. `Call` runs the guest and lifts the result's end through the reference's four traps, so a trap
@@ -797,7 +834,7 @@ Every sentinel is matched with `errors.Is`. The wrapped message carries the deta
 | `ErrDeclined` | validator has no rule yet for a construct | load, `Strict` only (`Instance.Decline` otherwise) |
 | `ErrGated` | well-formed, uses a proposal whose gate is off | load |
 | `ErrUnlinkable` | an import nothing supplies | load (core path) |
-| `ErrUnsupported` | the engine does not implement this, or an unknown `Feature`, or a `Feature` the path does not accept (since `v0.20.0`, `FeatureStackSwitching` on a component), or a component kind or form not modelled; since `v0.24.0` also a stream or future result `Component.Call` cannot hold, after the guest ran (ADR 0193) | load or point of use |
+| `ErrUnsupported` | the engine does not implement this, or an unknown `Feature`, or a `Feature` the path does not accept (since `v0.20.0`, `FeatureStackSwitching` on a component), or a component kind or form not modelled; since `v0.24.0` also a stream or future result `Component.Call` cannot hold, after the guest ran (ADR 0193), and since `v0.25.0` a canon over a 64-bit memory (grave #1887) | load or point of use |
 | `ErrCancelled` | a `Component.Call` whose context was cancelled, after the task ended | component call |
 | `ErrComponentClosed` | a `Component.Call` after `Close` | component call |
 | `ErrInstanceLocked` | a `Component.Call` after an earlier trap, which it wraps as that `*Trap`; since `v0.23.0` it wraps the cause of any other lock too, such as a host function's failure, or a cross-component callee's unsupported form or engine error. A lock whose cause is an unsupported form, whatever set it, also wraps `ErrUnsupported` (ADR 0186) | component call |

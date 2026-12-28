@@ -4,7 +4,7 @@ wip: true
 
 # Why Burroughs?
 
-*Written against `v0.24.0`.*
+*Written against `v0.25.0`.*
 
 A Go program compiled to WebAssembly carries a runtime, and that runtime expects things of its host that a
 WebAssembly host is not generally designed to give. Each row below is one of those mismatches. The second column is
@@ -43,6 +43,7 @@ published. The third is
 the **Go-runtime torture suite** ([#406](https://github.com/scttfrdmn/burroughs/issues/406)): Go programs built with
 the fork, each of whose observable results must match the same program built with stock Go.
 
-None of these rows is a performance claim. Burroughs is an interpreter, and the contract's posture is
-correctness-neutral and performance-partisan: any spec-conforming guest runs correctly, and where a design tradeoff
+None of these rows is a performance claim. A default build of Burroughs is an interpreter, and since `v0.25.0` the
+first slice of a compiler tier is built behind the `burroughs_compiler` build tag, off by default (ADR 0203). The
+contract's posture is correctness-neutral and performance-partisan: any spec-conforming guest runs correctly, and where a design tradeoff
 exists, Go wins.

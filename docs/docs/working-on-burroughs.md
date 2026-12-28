@@ -5,8 +5,7 @@ wip: true
 # Working on Burroughs
 
 *For contributors: where the project's records are, how conformance is asked, and how the gates run. This page is
-drawn from the repository as of `v0.24.0`, the tag's commit, db0dd6b. The repository's own files win where
-they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
+drawn from the repository as of `v0.25.0`, at 4505768. The repository's own files win where they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
 is normative.*
 
 ## Reading the repository
@@ -38,8 +37,8 @@ issues labelled `type:grave` are the graveyard: bugs found, each with the lesson
 - **`make ci`** is the gate a change must pass before it is reported. It runs `make check`'s gates plus the ones
   `check` does not: the race detector, the no-skip run (`strict`), the opcode and keyword drift checks, the
   witnesses, the citation, closing-keyword and spacing sweeps, and the vulnerability scan.
-- **`make check`** is the fast inner loop: format check, build, vet, lint, the tests (default and end-table builds)
-  and dead-code. On success it prints the gates it did **not** run, so its green cannot be mistaken for `ci`'s.
+- **`make check`** is the fast inner loop: format check, build, vet, lint, the tests (default, end-table and, since
+  `v0.25.0`, `burroughs_compiler` builds) and dead-code. On success it prints the gates it did **not** run, so its green cannot be mistaken for `ci`'s.
 - **The toolchain is pinned exactly**, by `go.mod`'s `toolchain` line. The Makefile exports `GOTOOLCHAIN` from it,
   and `make toolchain-check` fails if the version that actually ran is a different one, so a green gate means green
   on the pinned toolchain.
@@ -87,6 +86,11 @@ requirement naming its witness test or an extension with its reason, and `TestEv
 witness, or a witness with no `NEUTER` line. A clause added to §§2–8 fails it until the registry has its rows; amending an
 existing clause's text does not.
 
+**Since `v0.25.0`, the compiler tier has its own lane** (ADR 0203). `make test-compiler` runs the tree under the
+`burroughs_compiler` build tag, in `check`'s gates and on every leg of CI's `build` job. It holds a floor on the
+number of core-board modules the tier compiles, and its comparison arm runs every core-board invocation with the tier
+off and on. Its seeded wrong answer, the `burroughs_compiler_seeded` tag, fails rows and names them.
+
 ## Shared lab hardware
 
 Everything above runs locally with nothing but a Go toolchain. Cross-architecture checks and recorded benchmarks run
@@ -100,3 +104,7 @@ A group excludes only its own tasks. A long `build` job therefore shares the mac
 recorded figure must also check the host's other groups. A two-arm benchmark is submitted as one task, so another
 project's job cannot land between its rounds. The host, group, task id and how busy the box was are recorded beside
 the numbers.
+
+Since `v0.25.0` two more measurements go that way, each as one task in janus's `measured` group: `make lab-xbench`,
+the cross-engine harness for v5's method (ADR 0196), and `make lab-xthreads`, the thread-scaling runner (ADR 0199).
+`make xbench` and `make xthreads` are their local halves: each checks every arm's output and times nothing.

@@ -4,11 +4,10 @@ wip: true
 
 # Known limits and status
 
-*This list is as of `v0.24.0` (tagged 2026-12-22 (UTC)). It is drawn from that release's **Known limits** in
-`CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed items are
-marked. The issue states were read from GitHub's issues API on 2026-12-22 (UTC), after the tag. The *Phase* section,
-and the compiler entry under *Not started*, were read again on 2026-12-24 (UTC), after the move to v5. For anything
-later, check the newest release block in `CHANGELOG.md`.*
+*This list is as of `v0.25.0` (its release notes dated 2026-12-28 (UTC)). It is drawn from that release's **Known
+limits** in `CHANGELOG.md`, from the repository README, and from behaviour observed while writing these docs; observed
+items are marked. The issue states were read from GitHub's issues API on 2026-12-28 (UTC), before the tag, against
+the release's tree. For anything later, check the newest release block in `CHANGELOG.md`.*
 
 ## Phase
 
@@ -21,11 +20,20 @@ interpreter, by a threshold pre-registered before the first measurement; and its
 bar is registered beside the speedup, not instead of it: parity, single-threaded, with wazero's compiler, with
 wasmtime as context. **Go assembly counts as pure Go**, on his answer *"Yes, assembly allowed, no cgo"*, and cgo, a C
 toolchain and any dependency in the engine's `go.mod` stay excluded. v5's first plan is the v0.25.0 plan, and its v5
-rows are on milestone 25 (`v5 compiler tier`). Since the move, ADR 0196 has fixed v5's method, with both thresholds
-pre-registered, and B3's baselines are posted on [#1850](https://github.com/scttfrdmn/burroughs/issues/1850).
-**Nothing of the tier is built:** `gate:compiler` does not exist yet, §10.1's form is not yet chosen on main, and its
-contract text is held for Scott's sign-off. No gate flipped with the move, and `v0.25.0` is not released. v4's remainder runs beside v5 on milestone 23 (`v4 Go port host contract`), and
-read on 2026-12-24, [#1831](https://github.com/scttfrdmn/burroughs/issues/1831) is the one row of it still open.
+rows are on milestone 25 (`v5 compiler tier`). **`v0.25.0` is v5's opening.** ADR 0196 fixed v5's method before
+anything was measured, with both thresholds pre-registered, and B3's baselines, posted on
+[#1850](https://github.com/scttfrdmn/burroughs/issues/1850), put the interpreter 74.9× slower than wazero's compiler
+on Set P by geomean. ADR 0202 chose the tier's form: machine code for amd64 and arm64 from an SSA pipeline ported from
+wazero's, with the interpreter on every other platform. **§10.1 is resolved** on Scott's sign-off of 2026-12-27
+([recorded on #1851](https://github.com/scttfrdmn/burroughs/issues/1851#issuecomment-8130839982)). **`gate:compiler`'s
+first slice is built, and off** (ADR 0203): a default build does not contain the tier, and its limits are
+[listed separately](#behind-gatecompiler-off-by-default). v5's end point is not reached: Set P's programs and the
+census's witnesses all have memory, which the first slice does not compile, so neither threshold is measured on the
+tier yet. No gate flipped with the move or in `v0.25.0`. The plan's closing conditions are
+[read against main on #1845](https://github.com/scttfrdmn/burroughs/issues/1845#issuecomment-8134743354): five are
+met, and condition 2 is unmet for [#1831](https://github.com/scttfrdmn/burroughs/issues/1831) alone. v4's remainder
+runs beside v5 on milestone 23 (`v4 Go port host contract`), and #1831 is the one row of it still open, carried past
+the cut with its two order rows mapped `flaky` ([below](#limits-on-default-on-paths-from-v0250s-release-notes)).
 
 v4, **the Go port's host contract**, ran from 2026-12-19 to 2026-12-22, on Scott's word after `v0.23.0` (ADR 0190,
 [recorded on #1777](https://github.com/scttfrdmn/burroughs/issues/1777#issuecomment-7882910349)). v4 answered contract
@@ -46,7 +54,7 @@ M-2's MUST to a SHOULD ([recorded on #1809](https://github.com/scttfrdmn/burroug
 v4's six closing conditions are
 [read as met against main on #1804](https://github.com/scttfrdmn/burroughs/issues/1804#issuecomment-7938168662) for
 the cut, and Scott moved the line on 2026-12-22, at the v0.25.0 plan's approval (above). The census's own limits are
-[on the list below](#limits-on-default-on-paths-from-v0240s-release-notes). **The rung after v4 was drawn** on Scott's
+[on the list below](#limits-on-default-on-paths-from-v0250s-release-notes). **The rung after v4 was drawn** on Scott's
 word of 2026-12-21 ([recorded on #1833](https://github.com/scttfrdmn/burroughs/issues/1833#issuecomment-7932540237),
 ADR 0194): v5, a compiler tier behind a gate, with the interpreter kept as its oracle, which is the phase now (above).
 
@@ -59,8 +67,9 @@ filed defect or to the ruling that refuses it. Contract §6's clauses are witnes
 on the default path with the reason, and §10.2 is resolved (ADR 0173). The lanes' mapped fails were wrong answers in
 default-on gates. **`v0.22.0` repaired them**, on the plan [#1687](https://github.com/scttfrdmn/burroughs/issues/1687):
 at `v0.22.0` the component-model lane had no failing row outside the files upstream itself excludes, and no row that
-passed or failed by run, and the WASI 0.3 lane's two failures were upstream's. At `v0.24.0` two of the component-model
-lane's rows are mapped `flaky` ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)). All five of v3's closing conditions are read as met
+passed or failed by run, and the WASI 0.3 lane's two failures were upstream's. Since `v0.24.0` two of the
+component-model lane's rows are mapped `flaky` ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)), and at
+`v0.25.0` they still are. All five of v3's closing conditions are read as met
 against main on #1687. Scott held the line at v3 for one more release, and **`v0.23.0` repairs six async divergences
 found off the lanes' rows and builds the five largest declines**, on the plan
 [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). The conditions are read as met again on #1731, and
@@ -91,20 +100,26 @@ changelog block.
 
 - **Core WebAssembly**, MVP and Wasm 2.0, plus SIMD, relaxed SIMD, and since `v0.12.0` extended constant
   expressions, tail calls, multi-memory and memory64, through `Instantiate` / `Instance.Call` and `burroughs run`. The
-  spec suite's core board reported 0 failures at `v0.24.0`, unchanged from `v0.23.0`, `v0.22.0`, `v0.21.0`, `v0.20.0`, `v0.19.0`, `v0.18.0`,
+  spec suite's core board reported 0 failures at `v0.25.0`, unchanged from `v0.24.0`, `v0.23.0`, `v0.22.0`, `v0.21.0`, `v0.20.0`, `v0.19.0`, `v0.18.0`,
   `v0.17.0`, `v0.16.0`, `v0.15.0`, `v0.14.0`, `v0.13.0` and `v0.12.0` (see [Conformance](concepts.md#conformance-the-spec-suite-board)).
   Since `v0.18.0` a core `Instance` has `Close`, `Fault`, `Stop` and `Resume` (ADR 0150). Since `v0.19.0` Wasm calls
   no longer recurse on the Go stack, since every Wasm frame is a record on its stack (ADR 0162). That is on by
   default, and what a guest observes is unchanged.
 - **WASI preview 1 commands**, such as Go programs built with `GOOS=wasip1`, through `WASIP1Config.Run` and
-  `burroughs run`, with args, env, the standard streams, read-only preopens and writable scratch preopens.
+  `burroughs run`, with args, env, the standard streams, read-only preopens and writable scratch preopens. Since
+  `v0.25.0` a guest's `fd_read`, `fd_pread` and `random_get` check every buffer before reading: a buffer outside guest
+  memory is `EFAULT` and nothing is read, so the host's allocation is bounded by the guest's memory (ADR 0197).
 - **Guest-started threads on that path** (since `v0.12.0`, [#1122](https://github.com/scttfrdmn/burroughs/issues/1122)).
   A module that imports `"burroughs" "spawn"`, with type `(i32) -> ()` or `(i32) -> (i32)`, and exports `mstart`
   of type `(i32) -> ()`, starts a new agent on an OS thread over its shared memory each time it calls the import.
   Contract §2 T-1 names the door. `v0.12.0`'s end-to-end witness is a fork-built Go program whose output matches
   stock Go's, with several agents executing at once. Since `v0.17.0` it asserts that at a rendezvous the guest
   reaches and at the engine's exact high-water mark of executing agents, not a timed sample
-  ([#1448](https://github.com/scttfrdmn/burroughs/issues/1448); see [the witness](threads-witness.md)).
+  ([#1448](https://github.com/scttfrdmn/burroughs/issues/1448); see [the witness](threads-witness.md)). **Since
+  `v0.25.0` they are measured for throughput** (ADRs 0199 and 0201), on janus's `measured` queue: a module the Phase 4
+  fork builds, computing three Benchmarks Game benchmarks, is 6.77× faster at GOMAXPROCS 8 than at 1, by geomean, and
+  go-notebook's eight-cell ensemble notebook is 6.87× faster. Pinned to one host core at GOMAXPROCS 8, each is about
+  2% slower than at width 1, so the speedup is the cores'.
 - **A host reaches those threads** (since `v0.18.0`, ADR 0152). `WASIP1Config.Start` returns a `*WASIP1Process`
   whose `Wait`, `Threads`, `Join`, `Fault`, `Stop`, `Resume` and `Close` reach `_start` and every thread the guest
   started. `WASIP1Config.Run` and `burroughs run` end on the first trap of such a thread, and return it as
@@ -147,21 +162,31 @@ changelog block.
   stream or future runs: its end is lifted with the reference's traps, and a trap there is the call's own and locks
   the store. An end that lifts cleanly is dropped, and the call is declined by name (ADR 0193). A
   store's lock exists before its walk runs guest code, so a trap in a start function locks the store, as a trap in
-  any later call does. The load fails either way, as it did (ADR 0192's point 8).
+  any later call does. The load fails either way, as it did (ADR 0192's point 8). **Since `v0.25.0`** a component
+  instantiates a core module or a component it imports or aliases, as it does one it defines; a top-level core module
+  import is still refused by name, since the outermost host supplies no core module. A string crosses to another
+  component in utf16 and latin1+utf16 as well as utf8, as the reference model's `load_string_from_range` and
+  `store_string` do, where it was declined by name; a lower of a host import is still declined when it is not utf8. A
+  sibling's canon lift of `resource.new`, `resource.drop` or `resource.rep` is called as any lift is. An own or borrow
+  parameter crosses an async cross-component call, moved on the callee's entry, with the caller's lend ending where
+  the resolution is delivered, as the pin places it (ADR 0198); wasmtime 49.0.3 ends the lend at the resolution. A
+  caller's `thread.yield` gives its callee's waiting segment a turn (grave
+  [#1872](https://github.com/scttfrdmn/burroughs/issues/1872)). A canon over a 64-bit memory is declined by name,
+  where it was refused as invalid (grave [#1887](https://github.com/scttfrdmn/burroughs/issues/1887)).
 - **The upstream component suites, read** (since `v0.21.0`). WebAssembly/component-model's `test/` at `fcdecfa3` runs
   on one lane (ADRs 0172 and 0175), and wasi-testsuite's `wasm32-wasip3` tests at de056c60 run against the
   `burroughs` CLI on another (ADR 0169). Every non-pass has a row in its lane's map, naming a filed issue or the
-  ruling that keeps it refused. At `v0.24.0` the component-model lane reads 1437 pass, 2 fail, 156 unsupported and
-  285 blocked, and 1 fail in the files upstream's `nyi.txt` excludes, which *"land ahead of the implementation and
+  ruling that keeps it refused. At `v0.25.0` the component-model lane reads 1508 pass, 2 fail, 132 unsupported and
+  238 blocked, and 1 fail in the files upstream's `nyi.txt` excludes, which *"land ahead of the implementation and
   fail for a while"* (`values/post-return:309`). The two fails are `async/async-calls-sync.wast:250` and `:251`, mapped
   `flaky`: their guest asserts an order of work across two instances that wasmtime's first-in-first-out scheduler
   always makes, and the reference's `Store.tick`, which picks at random, allows the other
   ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)). The WASI 0.3 lane reads 53 pass and 2 mapped
-  failures, both upstream's: wasmtime fails them too. At `v0.23.0` the component-model lane read 1404 pass, 0 fail,
-  191 unsupported and 285 blocked, at `v0.22.0` 1112 pass, 384 unsupported and 384 blocked, and at `v0.21.0` 795 pass
+  failures, both upstream's: wasmtime fails them too. At `v0.24.0` the component-model lane read 1437 pass, 2 fail,
+  156 unsupported and 285 blocked, at `v0.23.0` 1404 pass, 0 fail, 191 unsupported and 285 blocked, at `v0.22.0` 1112 pass, 384 unsupported and 384 blocked, and at `v0.21.0` 795 pass
   and 273 fail, with the WASI 0.3 lane at 47 pass and 8 mapped; what repaired the difference is
   [under No longer limits](#no-longer-limits). The declines are
-  [limits below](#limits-on-default-on-paths-from-v0240s-release-notes).
+  [limits below](#limits-on-default-on-paths-from-v0250s-release-notes).
 - **Component-model threads** (`gate:cm-threads`, phase 1) start through the component paths. They are cooperative
   and run one at a time per instance.
 - **WASI 0.3 for a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wait-for` and
@@ -195,32 +220,31 @@ changelog block.
   rendezvous of spinning goroutines closed 4 of 4 in every run, which only four agents executing at once can reach.
   Such a component is **Burroughs-only**: the Canonical ABI requires an unshared canonical memory, so no other engine
   or validator accepts it. Its limits are [listed separately](#behind-gatecm-shared-memory-off-by-default).
+- **A compiler tier's first slice, behind `gate:compiler`, off by default** (since `v0.25.0`, ADRs 0202 and 0203).
+  The gate is the build tag `burroughs_compiler`, so a default build does not contain the tier. Under it, on arm64
+  Linux and macOS, a module of numeric code with no memory, imports, tables, mutable globals, or data or element
+  segments runs as machine code, and every other module is declined whole to the interpreter. Its lane, `make
+  test-compiler`, runs the tree under the tag: 654 of the core board's modules compile, and on all 56864 of the
+  board's invocations no answer differs from the interpreter's. Its limits are
+  [listed separately](#behind-gatecompiler-off-by-default).
 
-## Limits on default-on paths (from v0.24.0's release notes)
+## Limits on default-on paths (from v0.25.0's release notes)
 
-Forty-five issues, every one read open on 2026-12-22 (UTC), and limits that have no issue of their own and are recorded by
+Forty-five issues, every one read open on 2026-12-28 (UTC), and limits that have no issue of their own and are recorded by
 an ADR (0128, 0136, 0137, 0138, 0140, 0149, 0154, 0155 and 0158) or by the release notes alone. The release notes'
-Known limits for default-on paths cite all forty-five. `v0.24.0` takes off `v0.23.0`'s list the three largest
-declines, which it builds (#1675, #1673 and #1776), the four graves it repairs: the three found on main after
-`v0.23.0`'s tag (#1786, #1787 and #1789) and #1783, which `v0.23.0`'s own list named; and §10.6, which is resolved (#15), each closed
-([below](#no-longer-limits)). It adds the lane's two order rows (#1831) and the census's limits, among them a spinning
-goroutine's hung collection (#1814). Its notes drop contract §6's entry, that R-1's cross-agent wake and R-4's append
-are reached only with `gate:cm-shared-memory` on; the census's first limit says that of every threaded requirement,
-R-1's and R-4's among them. #1743, #1791, #1795 and #1797, which this
-page listed beside `v0.23.0`'s notes, are in `v0.24.0`'s own list. The rest is `v0.23.0`'s list, with the declines'
-counts as the lane now reads them.
+Known limits for default-on paths cite all forty-five. `v0.25.0` takes off `v0.24.0`'s list the three declines it
+builds (#1668, #1663 and #1763) and the grave it repairs, the preview-1 read that sized its host buffer before checking
+it (#1498), each closed ([below](#no-longer-limits)). It adds what the build of #1763 left refused (#1869), the
+Canonical ABI's 64-bit pointers, without which a canon over a 64-bit memory is declined by name (#1888), and two more
+CI reads not reproduced locally (#1866 and #1867). The rest is `v0.24.0`'s list, with the declines' counts as the
+lane now reads them.
 
 - **The component-model lane's declines, mapped,** each to the filed defect whose repair would answer it:
-  - an instance of an imported or aliased core module or component, 10
-    ([#1668](https://github.com/scttfrdmn/burroughs/issues/1668));
-  - a utf16 or latin1+utf16 string, 8 ([#1663](https://github.com/scttfrdmn/burroughs/issues/1663));
-  - a guest type's handle on an async call's arms, and a guest own returned to the embedder, 6
-    ([#1763](https://github.com/scttfrdmn/burroughs/issues/1763));
+  - an inline export of a type, a component or a core module, 3
+    ([#1669](https://github.com/scttfrdmn/burroughs/issues/1669));
   - a cross-component lower's stream or future result, 4
     ([#1746](https://github.com/scttfrdmn/burroughs/issues/1746)). Three of the rows moved here in `v0.24.0`, once a
     sync lower of an async lift ran far enough to reach its result (ADR 0192);
-  - an inline export of a type, a component or a core module, 3
-    ([#1669](https://github.com/scttfrdmn/burroughs/issues/1669));
   - a stream or future of a non-number element crossing an instance, 2
     ([#1747](https://github.com/scttfrdmn/burroughs/issues/1747));
   - a promote of a callback task's implicit Thread at its YIELD arm, where that Thread is ready, 1
@@ -230,19 +254,27 @@ counts as the lane now reads them.
   - a component the suite asserts malformed or invalid, declined by name rather than rejected, 1
     ([#1670](https://github.com/scttfrdmn/burroughs/issues/1670)).
 
-  That is 37 rows to 10 filed defects. The lane's other 109 declines are refused by rulings, which are not defects:
+  That is 13 rows to 7 filed defects. The lane's other 109 declines are refused by rulings, which are not defects:
   CM 0.3.1's features (#1370's ruling 2), `version-suffix` (ADR 0171), fixed-length lists (ADR 0102), the stackful
   async lift (ADR 0086), the cancellable thread built-ins (ADR 0100), and exception handling, whose gate is off (ADR
   0008).
+- **A canon over a 64-bit memory is declined by name** (new in `v0.25.0`): the runtime carries only 32-bit pointers
+  into a canonical memory. Only `values/transcode-memory64.wast`, in `nyi.txt`'s files, reaches it
+  ([#1888](https://github.com/scttfrdmn/burroughs/issues/1888)). Until grave
+  [#1887](https://github.com/scttfrdmn/burroughs/issues/1887)'s repair it was refused as invalid
+  ([below](#no-longer-limits)).
 - **The lane's order rows** (new in `v0.24.0`): `async/async-calls-sync.wast:250` and `:251` read, in some runs, an
   order of work across two instances that the reference model allows and wasmtime never makes, and are mapped `flaky`
   ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)). Their guest asserts the order wasmtime's
   first-in-first-out scheduler always makes; the reference's `Store.tick` picks at random. The rows run since
   `v0.24.0`'s sync lower of an async lift, and the lane's pass floor is set with both failing.
-- **Off the lane's rows, in `gate:async`:**
-  - **a first segment's switch to another task's implicit Thread is refused by name**
+- **Off the lane's rows, refused by name:**
+  - **in `gate:async`, a first segment's switch to another task's implicit Thread**
     ([#1743](https://github.com/scttfrdmn/burroughs/issues/1743)). That Thread ends the chain by returning from its
-    lift, and it traps under #1743's reason, where wasmtime 49.0.3 reads 500.
+    lift, and it traps under #1743's reason, where wasmtime 49.0.3 reads 500;
+  - **a guest handle in an async call's result, in a spilled parameter list, or as a parameter of an async-typed sync
+    lift, and a guest own handed to the embedder** (new in `v0.25.0`), which is what the build of #1763 left refused
+    ([#1869](https://github.com/scttfrdmn/burroughs/issues/1869)).
 - **Two properties with no witness yet:**
   - a fenced Thread's reader, keyed by its caller's chain, admits the caller's own writer mid-segment through the
     re-entry rule. No row is known to reach it ([#1768](https://github.com/scttfrdmn/burroughs/issues/1768));
@@ -250,14 +282,19 @@ counts as the lane now reads them.
     YIELD arm's re-entry as held by no one ([#1791](https://github.com/scttfrdmn/burroughs/issues/1791)). #1787's
     repair answers this analog by the same rule, by #1791's comment of 2026-12-19, and the issue stays open for its
     witness, since no test reaches the wait branch's span with a promote in it. It is not a known live defect.
-- **Two CI reads not reproduced,** each read once under `-race`, in the default-on `async` gate. The instruments now
-  print every goroutine at both failures, so the next sighting carries its stacks:
+- **CI reads not reproduced locally.** The first two were each read once under `-race`, in the default-on `async`
+  gate, and the instruments now print every goroutine at both failures, so the next sighting carries its stacks:
   - a call of `async/cancel-targeted-resume:97`'s `run` did not answer within the lane's 2 s bound, on
     `ubuntu-24.04`. It passed in about 4000 janus lane runs and 980 local ones
     ([#1795](https://github.com/scttfrdmn/burroughs/issues/1795));
   - `TestCloseEndsAnEntryWaitingForTheExclusiveHold`, a witness of an entry waiting behind a suspended holder, read
     one of the two callees' calls returned before `Close`, on `ubuntu-24.04-arm`. It passed in 4000 local runs
-    ([#1797](https://github.com/scttfrdmn/burroughs/issues/1797)).
+    ([#1797](https://github.com/scttfrdmn/burroughs/issues/1797));
+  - `TestSyncSubtaskCancelBoundIsNamedNotAHang` writes `subtaskCancelBound` while an earlier test's lift goroutine
+    reads it, and `-race` fails it. The race is the test's, not the engine's
+    ([#1866](https://github.com/scttfrdmn/burroughs/issues/1866), new in `v0.25.0`);
+  - `TestEightHoldsParkInOneInstance` read nine instances in service for eight holds
+    ([#1867](https://github.com/scttfrdmn/burroughs/issues/1867), new in `v0.25.0`).
 - **WASI 0.3, off the lane's tests** (new on the list in `v0.22.0`):
   - a `tcp-socket` closed by a failed connect answers `invalid-state`, where wasmtime answers the connect's error
     ([#1682](https://github.com/scttfrdmn/burroughs/issues/1682));
@@ -298,8 +335,6 @@ counts as the lane now reads them.
   on a goroutine of its own so that `Close` can end it ([#1503](https://github.com/scttfrdmn/burroughs/issues/1503)).
   A served Go guest's p99 is its own GC cycle at interpreter speed, which splits across two requests about once in 55
   per instance. The levers are [#1505](https://github.com/scttfrdmn/burroughs/issues/1505).
-- **Preview 1:** `fd_read` allocates a host buffer of the guest's iovec length before it checks how much it will read
-  ([#1498](https://github.com/scttfrdmn/burroughs/issues/1498)).
 - **Serve:**
   - **Body accounting:** a response body the guest ends before its declared `Content-Length` reads as whole, and a
     declared length never reached, such as a HEAD response's, is unread on wasmtime
@@ -385,7 +420,7 @@ counts as the lane now reads them.
 
 These are not on a default-on path. The gate was `v0.19.0`'s subject, and since `v0.20.0` a `wasip1` guest opts into
 it by naming `FeatureStackSwitching` (ADR 0166). Without the capability, a module that uses the proposal is refused
-as `ErrGated`, naming stack switching (observed at `v0.24.0`, as at `v0.23.0`: `burroughs run` exits 6 on a core
+as `ErrGated`, naming stack switching (observed at `v0.25.0`, as at `v0.24.0`: `burroughs run` exits 6 on a core
 module declaring a `cont` type, and on a `wasip1` command declaring one, which exits 0 under
 `--features=stack-switching`).
 
@@ -425,12 +460,16 @@ These are not on a default-on path: the ceiling's default is one, at which every
 
 ### Behind `gate:cm-shared-memory`, off by default
 
-These are not on a default-on path. The first is new in `v0.24.0`, and the rest are carried from `v0.16.0`; all of
-those but the last were `v0.15.0`'s, whose subject the gate was. **Its Windows limit is gone in `v0.18.0`:** a linear
-memory reserves address space there, so the 128-page cap on a shared memory no longer binds on the default build (ADR
-0153; [#1165](https://github.com/scttfrdmn/burroughs/issues/1165) and its repair
+These are not on a default-on path. The first is new in `v0.25.0`, the second in `v0.24.0`, and the rest are carried
+from `v0.16.0`; all of those but the last were `v0.15.0`'s, whose subject the gate was. **Its Windows limit is gone in
+`v0.18.0`:** a linear memory reserves address space there, so the 128-page cap on a shared memory no longer binds on
+the default build (ADR 0153; [#1165](https://github.com/scttfrdmn/burroughs/issues/1165) and its repair
 [#674](https://github.com/scttfrdmn/burroughs/issues/674) are closed).
 
+- **SP-3's threaded witness hangs on CI in some runs** ([#1871](https://github.com/scttfrdmn/burroughs/issues/1871)).
+  The defect is diagnosed in the fork's netpoller, which arms its break lazily, so a wake that lands before the break
+  exists is dropped. The repair is the fork's, and the engine is unchanged. Since `v0.25.0` the witness prints the
+  guest's stdout and its last async built-in calls when it hangs.
 - **A `Close` that ends a parked spawned agent through the component's kill is recorded as a thread fault** in some
   runs, where it was ended by shutdown ([#1825](https://github.com/scttfrdmn/burroughs/issues/1825)). No public
   reader of a component's thread faults exists.
@@ -457,9 +496,57 @@ default. Since `v0.20.0` a `wasip1` guest that names `FeatureStackSwitching` get
 Since `v0.18.0` the release notes list it, as a named limit by Scott's ruling of 2026-12-03 that SP-1 reading (a) is
 complete.
 
+### Behind `gate:compiler`, off by default
+
+These are new in `v0.25.0`, and none is on a default-on path: the gate is the `burroughs_compiler` build tag, and a
+default build does not contain the tier (ADR 0203).
+
+- **It compiles only on arm64 Linux and macOS, and only a module with no memory, imports, tables, mutable globals, or
+  data or element segments.** Every other module is declined whole and runs on the interpreter, and on every other
+  platform each module is declined. Under the tag on darwin/arm64, 654 of the core board's modules compile and 1635
+  are declined. Set P's programs all have memory, so none of them is compiled yet, and neither of ADR 0196's
+  thresholds is measured on the tier.
+- **Its poll costs +59% and +77% on loopbench,** read locally on darwin/arm64 and not under `measured`
+  ([#1885](https://github.com/scttfrdmn/burroughs/issues/1885)). `PollInterval` stays 1<<20.
+- **The census's witnesses do not run on it yet,** because each is a Go program with memory.
+
 ### No longer limits
 
-**As of `v0.24.0`:**
+**As of `v0.25.0`:**
+
+- **The three largest declines of the component-model lane are built**, on the v0.25.0 plan
+  ([#1845](https://github.com/scttfrdmn/burroughs/issues/1845)), and the lane's declined rows fall from 37 to 13. Each
+  issue is closed:
+  - a component instantiates a core module or a component it imports or aliases, as it does one it defines
+    ([#1668](https://github.com/scttfrdmn/burroughs/issues/1668), 10 rows at `v0.24.0`). A top-level core module
+    import is still refused by name, since the outermost host supplies no core module;
+  - a string crosses from one component to another in utf16 and latin1+utf16, as well as utf8
+    ([#1663](https://github.com/scttfrdmn/burroughs/issues/1663), 8 rows). A lower of a host import is still declined
+    when it is not utf8;
+  - a guest type's handle crosses an async call's arms ([#1763](https://github.com/scttfrdmn/burroughs/issues/1763),
+    6 rows): an own or borrow parameter moves on the callee's entry, and the caller's lend ends where the resolution
+    is delivered (ADR 0198). A sibling's canon lift of `resource.new`, `resource.drop` or `resource.rep` is called as
+    any lift is, and an embedder's call of a sync export whose result is an own traps where the model's `lift_own`
+    would, before refusing the own by name. What it left refused is #1869, on the list above.
+- **A preview-1 read checks every guest buffer before it reads** (ADR 0197, grave
+  [#1498](https://github.com/scttfrdmn/burroughs/issues/1498), closed; on `v0.24.0`'s list). `fd_read`, `fd_pread`
+  and `random_get` each sized a host buffer by the guest's length before checking the buffer's range, so a one-page
+  guest could make the host allocate 4 GiB in one call. Now every non-empty buffer and the count's word are checked
+  first, and a buffer that does not fit is `EFAULT`, with nothing read.
+- **Fixed in `v0.25.0`, and never on a release's list,** each closed:
+  - a caller's `thread.yield` gives its callee's waiting segment a turn, where on one P the callee could never run
+    (grave [#1872](https://github.com/scttfrdmn/burroughs/issues/1872));
+  - a canon over a 64-bit memory is declined by name, where the suite's valid `values/transcode-memory64.wast:6` and
+    `:121` were refused as invalid, and such a canon with no realloc instantiated with 32-bit pointers (grave
+    [#1887](https://github.com/scttfrdmn/burroughs/issues/1887)). The release's fact pass found it behind `nyi.txt`'s
+    exclusion, and it was repaired before the cut;
+  - three harness defects: `xcheck` reported a running task as never queued when its waiter was ended
+    ([#1874](https://github.com/scttfrdmn/burroughs/issues/1874)), the pad arm's moved count was inexact on janus
+    ([#1880](https://github.com/scttfrdmn/burroughs/issues/1880)), and the C4 closed-port witness wanted exactly two
+    attempts, where a third is right (part of [#1432](https://github.com/scttfrdmn/burroughs/issues/1432), which stays
+    open).
+
+**At `v0.24.0`:**
 
 - **The three largest declines of the component-model lane are built**, on the v0.24.0 plan
   ([#1804](https://github.com/scttfrdmn/burroughs/issues/1804)), and the lane's declined rows fall from 71 to 37. Each
@@ -512,7 +599,7 @@ complete.
     waits to enter (ADR 0184, [#1724](https://github.com/scttfrdmn/burroughs/issues/1724));
   - a switch in a callee's first segment runs the Thread it names under the caller's hold, where it was refused by
     name (ADR 0185, [#1723](https://github.com/scttfrdmn/burroughs/issues/1723)). A switch there to another task's
-    implicit Thread is still refused by name, [on the list above](#limits-on-default-on-paths-from-v0240s-release-notes)
+    implicit Thread is still refused by name, [on the list above](#limits-on-default-on-paths-from-v0250s-release-notes)
     ([#1743](https://github.com/scttfrdmn/burroughs/issues/1743));
   - a cross-component callee that declines or fails with an engine error locks the instance as a trap does, where it
     resolved its caller RETURNED with no value (ADR 0186, [#1717](https://github.com/scttfrdmn/burroughs/issues/1717)).
@@ -774,7 +861,7 @@ complete.
 - **GC and exception handling have no capability of their own.** Through the public API they open only with stack
   switching, for a `wasip1` guest that names `FeatureStackSwitching`. Every other path refuses them as `ErrGated`,
   the component path included since `v0.21.0`, as it refuses any gate-off proposal in a core module (CLI exit 6,
-  observed at `v0.24.0`, as at `v0.23.0`; until `v0.21.0` exit 1, unclassified,
+  observed at `v0.25.0`, as at `v0.24.0`; until `v0.21.0` exit 1, unclassified,
   [grave #1596](https://github.com/scttfrdmn/burroughs/issues/1596)).
   The `Feature`s are `threads` and `stack-switching`. (The four Wasm 3.0 proposals that flipped in `v0.12.0` are on by
   default, and can only be turned *off*, by their environment rollbacks.)
@@ -791,7 +878,12 @@ complete.
   parallel (ADR 0148).
 - **`Component.Call` refuses an async export whose result carries an `own`**, by name and before the guest runs
   (since `v0.16.0`, [#1384](https://github.com/scttfrdmn/burroughs/issues/1384)): it has no table to take the handle
-  into. So, still, is an export with an async (callback) lift whose result is a stream or future (ADR 0193).
+  into. So, still, is an export with an async (callback) lift whose result is a stream or future (ADR 0193). A sync
+  export whose result is an own runs, and since `v0.25.0` the handle is read with the model's `lift_own` traps first:
+  an index the table does not hold, another resource type, a lend in progress, and a borrow. A handle that passes is
+  still refused by name and left in the guest's table, so the embedder is handed nothing new (part of
+  [#1763](https://github.com/scttfrdmn/burroughs/issues/1763); a guest own handed to the embedder is
+  [#1869](https://github.com/scttfrdmn/burroughs/issues/1869)).
 - **`Component.Call` cannot hold a stream or future end either.** Since `v0.24.0` a call of an export lifted with the sync ABI,
   whose result is a stream or future of a number element or none, runs the guest and lifts the end with the reference's
   traps. An end that lifts cleanly is dropped, and the call returns `ErrUnsupported` naming it (ADR 0193,
@@ -857,7 +949,7 @@ complete.
   [#1128](https://github.com/scttfrdmn/burroughs/issues/1128), fixed in `v0.12.0`, which also routes a component
   correctly whatever flags are given. `--dir` and `--scratch` were refused on a component the same way until
   `v0.16.0`, which grants them, and `--env` until `v0.21.0`, which gives the component its environment (ADR 0170;
-  observed at `v0.24.0`, as at `v0.23.0`). Details are in the [CLI reference](cli.md#components-through-the-cli).
+  observed at `v0.25.0`, as at `v0.24.0`). Details are in the [CLI reference](cli.md#components-through-the-cli).
 - **`--allow-http`, `--inherit-network` and `--allow-ip-name-lookup` are refused by name on a wasip1 command or a
   core module** (exit 2). `burroughs serve` takes no `--allow-http`, since it grants outgoing HTTP itself.
 - **Caller mistakes on `Instance.Call`** (arity, type, unknown export) match no sentinel, and the CLI maps them to
@@ -867,10 +959,13 @@ complete.
 ## Platforms
 
 - **Built and tested:** 64-bit Linux (`ubuntu-24.04`, x86-64 and arm64 runners) and macOS (development, plus a darwin
-  CI job). `v0.24.0`'s platforms are unchanged from `v0.23.0`'s, and those from `v0.22.0`'s, `v0.21.0`'s, `v0.20.0`'s,
-  `v0.19.0`'s and `v0.18.0`'s. Since
+  CI job). `v0.25.0`'s platforms are unchanged from `v0.24.0`'s, and those from `v0.23.0`'s, `v0.22.0`'s, `v0.21.0`'s,
+  `v0.20.0`'s, `v0.19.0`'s and `v0.18.0`'s. Since
   `v0.21.0` the build job on all three runners also fetches both upstream component suites and holds their lanes to
   exact bounds.
+- **Under the `burroughs_compiler` build tag** (new in `v0.25.0`, off by default), only arm64 Linux and macOS
+  compile. Every other platform declines each module and runs the interpreter
+  ([above](#behind-gatecompiler-off-by-default)).
 - **Windows** runs the test suite in a separate CI workflow that is measured, not a gate, and does not block a merge. Treat it as unsupported.
   **Since `v0.18.0` a linear memory reserves address space on Windows**, through `VirtualAlloc` (ADR 0153,
   [#674](https://github.com/scttfrdmn/burroughs/issues/674) and
@@ -906,9 +1001,12 @@ complete.
   gate, which stays off by default; the component path refuses the capability until ADR 0164 (f)'s question is answered
   ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592),
   [above](#behind-gatestack-switching-off-by-default)).
-- **A compiler.** v5, the rung after v4, is a compiler tier (contract §10.1) behind a gate, with the interpreter kept
-  as its oracle, drawn on Scott's word of 2026-12-21 (ADR 0194). It is the phase since 2026-12-22 (ADR 0195,
-  [above](#phase)), and nothing of it is built. Its method (ADR 0196), its cross-engine harness and its baselines
-  ([#1850](https://github.com/scttfrdmn/burroughs/issues/1850)) came first and are done. §10.1 stays open until the
-  tier's form is chosen by decision doc, with its contract text on Scott's sign-off.
+- **A compiler for a Go program.** v5, the rung after v4, is a compiler tier (contract §10.1) behind a gate, with the
+  interpreter kept as its oracle, drawn on Scott's word of 2026-12-21 (ADR 0194). It is the phase since 2026-12-22
+  (ADR 0195, [above](#phase)). Its method (ADR 0196), its cross-engine harness and its baselines
+  ([#1850](https://github.com/scttfrdmn/burroughs/issues/1850)) came first, and since `v0.25.0` §10.1 is resolved
+  (ADR 0202) and `gate:compiler`'s first slice is built, off by default (ADR 0203,
+  [above](#behind-gatecompiler-off-by-default)). That slice compiles only a module with no memory, so no program of
+  Set P or the census runs on it. ADR 0203 orders the next slices: memory, then imports and host calls, then tables
+  and `call_indirect`, then mutable globals under §4, then amd64.
 - **Production hardening against hostile modules** is a stated non-goal of contract v0.1 (§1.4).
