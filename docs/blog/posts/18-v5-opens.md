@@ -8,7 +8,7 @@ written: 2026-12-28
 
 # 18. v5 opens
 
-*Drafted 2026-12-28 from the `v0.25.0` tag: its `CHANGELOG.md` block, ADRs 0195 to 0203, the contract's §10, and the tracker. Issue states are as read on that day and will move. Corrections welcome.*
+*Drafted 2026-12-28 from the `v0.25.0` tag: its `CHANGELOG.md` block, ADRs 0194 to 0203, the contract's §10, and the tracker. Issue states are as read on that day and will move. Corrections welcome.*
 
 `v0.25.0` is the first release of v5, the compiler tier. Scott moved the phase line at the v0.25.0 plan's approval (#1845, in plan mode on 2026-12-22) with *"Move to v5 at approval"*, and ADR 0195 records it. Post 17 covered the plan's thread figures and the single-threaded gap. This post covers what the release does about that gap. It chooses a form for the tier, builds the tier's first slice behind a build tag that is off, and resolves the contract's §10.1. A fact pass before the tag found one grave, which was repaired before the cut.
 
@@ -16,10 +16,10 @@ written: 2026-12-28
 
 ## Two thresholds, fixed first
 
-ADR 0194 had said only that the tier must beat the interpreter *"by a threshold pre-registered in its first decision doc."* That doc is ADR 0196, merged on 2026-12-23, seven hours before B3's first timing task started. It fixes two thresholds:
+ADR 0194 had said only that the tier must beat the interpreter by a threshold *"pre-registered in the tier's first decision doc, before its first measurement."* That doc is ADR 0196, merged on 2026-12-23, seven hours before B3's first timing task started. It fixes two thresholds:
 
 - **X,** ADR 0194's condition, on Set R: every program faster under the tier at benchstat's p < 0.05, with a geomean of at most 0.5 against the interpreter.
-- **Y,** Scott's bar (*"wazero's compiler, wasmtime as context"*), on Set P: a geomean of at most 1.10 against wazero's compiler, single-threaded, with no program above 1.50.
+- **Y,** Scott's bar, against the engine he named (*"wazero's compiler, wasmtime as context"*), on Set P: a geomean of at most 1.10 against wazero's compiler, single-threaded, with no program above 1.50.
 
 B3 then measured the interpreter at 74.9× slower than wazero's compiler on Set P's twelve programs, by geomean. Y therefore needs a tier about 68× faster than the interpreter. Neither threshold is judged in this release, because the tier has not been measured on either set.
 
@@ -68,7 +68,7 @@ Scott's answer on the browser was *"Separate host, outside Burroughs"*, so §1's
 ## What it did not do
 
 - **No gate flips,** and `DefaultFeatures` does not move. `gate:compiler` is new, off, and absent from a default build.
-- **No tier figure.** Nothing has measured the tier against X or Y, and amd64 compiles nothing yet.
+- **No 0196 figure.** Nothing has measured the tier against X or Y, and amd64 compiles nothing yet.
 - **No core lane moves.** The core board reads what it read at `v0.24.0`: 63769 pass, 1368 gated.
 - **`v1.0.0` is untouched.**
 

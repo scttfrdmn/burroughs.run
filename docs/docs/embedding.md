@@ -514,8 +514,9 @@ At load:
 - **since `v0.13.0`**, a canon lower whose `realloc` is not `(i32 i32 i32 i32) -> i32` returns `ErrInvalid`, at
   instantiation and before anything runs. **Since `v0.25.0`** a canon whose memory is 64-bit is declined before that
   check, by name, and returns `ErrUnsupported`: the component is valid, and its realloc is the 64-bit
-  `(i64 i64 i64 i64) -> i64`, but the runtime carries only 32-bit pointers into a canonical memory. Before, it
-  returned `ErrInvalid` at the realloc check (grave [#1887](https://github.com/scttfrdmn/burroughs/issues/1887)).
+  `(i64 i64 i64 i64) -> i64`, but the runtime carries only 32-bit pointers into a canonical memory. Before, one with a
+  realloc returned `ErrInvalid` at the realloc check, and one without instantiated and would have run with 32-bit
+  pointers (grave [#1887](https://github.com/scttfrdmn/burroughs/issues/1887)).
   Building 64-bit pointers is [#1888](https://github.com/scttfrdmn/burroughs/issues/1888).
 - **since `v0.25.0`**, a component's instantiation of a core module or a component it imports or aliases is resolved,
   as one of a module it defines is, where it was declined by name

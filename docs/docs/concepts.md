@@ -95,8 +95,9 @@ A **gate** is a switch around one proposal. Two rules govern gates (contract §9
    a forecast registered beforehand and a stated rollback. It never rides in the same change as the code it enables.
 
 There are three kinds of gate: **decoder feature gates**, which decide which binary constructs are admitted (from
-`internal/binary.DefaultFeatures`), **config gates** for the component tiers, and, since `v0.25.0`, one **build
-tag**, `gate:compiler`, which decides whether a build contains the compiler tier at all (ADR 0203).
+`internal/binary.DefaultFeatures`), **config gates** for the component tiers, and **build tags**, which decide whether a build contains a
+mechanism at all: `gate:endtable` (`burroughs_endtable`) and, since `v0.25.0`, `gate:compiler`, the compiler tier
+(ADR 0203).
 
 | Gate | Kind | Default in v0.25.0 | Rollback / enable |
 | --- | --- | --- | --- |

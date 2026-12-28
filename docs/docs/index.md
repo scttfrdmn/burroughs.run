@@ -104,7 +104,7 @@ Without the capability it is `ErrGated`.
 names a test that runs a Go program the fork builds on a public path, judges it by stock Go's output, and asserts
 that the clause was reached, an assertion a neuter fails. `TestEveryHostClauseIsCensused` reads the clause IDs from
 the contract, and refuses a missing row, a missing witness, or a witness with no `NEUTER` line.
-`v0.25.0`'s witnesses are its thread measurements' (ADRs 0199 and 0201).
+`v0.25.0`'s Go-program witnesses are its thread measurements' (ADRs 0199 and 0201).
 [`internal/wasi/c1threads_test.go`](https://github.com/scttfrdmn/burroughs/blob/v0.25.0/internal/wasi/c1threads_test.go)
 runs a module the fork builds, computing the Benchmarks Game's mandelbrot, spectral-norm and fannkuch-redux, at
 GOMAXPROCS 1 and 4. Every output has the Game's sha256; at width 1 one chunk is in flight at a time, and at width 4 at
@@ -113,7 +113,8 @@ least two are, with the engine's `PeakExecutingAgents` at least the module's cou
 runs go-notebook's eight-cell ensemble notebook, its generated main compiled by the fork, at GOMAXPROCS 1 and 4 and
 under the notebook's own `--serial` neuter, and every output is its native build's byte for byte. What the second shows is
 concurrency, not parallelism: the claim about cores is the measured speedup, with one host core as its neuter.
-This site has no page on C2, C3, C4, C5, C6, C7 or C8, on the census's witnesses, or on `v0.25.0`'s, yet.
+This site has no docs page on C2, C3, C4, C5, C6, C7 or C8, on the census's witnesses, or on `v0.25.0`'s, yet;
+[post 17](../blog/posts/17-the-first-measured-thread-speedup.md) on the blog covers `v0.25.0`'s.
 
 ## How these docs are organised
 
