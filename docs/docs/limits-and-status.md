@@ -563,8 +563,8 @@ cost are answered [under No longer limits](#no-longer-limits), and the census's 
   read +77% on arm64. These readings are unmeasured: local on arm64, and in janus's `build` group on amd64.
 - **A served response's transmission future no longer races the end of the call that sent it** (grave
   [#1920](https://github.com/scttfrdmn/burroughs/issues/1920), closed, never on a release's list). Its delivery read
-  the sending call's named result after that call returned, so a response sent whole could resolve its future
-  `connection-terminated` instead of `ok`. It now reads its own copies. This is the one change a default build makes:
+  the sending call's named result after that call returned, so when the body's setup had failed, a response sent
+  whole could resolve its future `connection-terminated` instead of `ok`. It now reads its own copies. This is the one change a default build makes:
   `burroughs serve` and `Component.Handler()` resolve a whole response's future `ok` however late its delivery runs.
 - **Five harness defects, never on a release's list,** each closed: §2 T-2's witness failed a run in which the host
   agent never waited ([#1908](https://github.com/scttfrdmn/burroughs/issues/1908)); §4 B-MM-1's host-call-return

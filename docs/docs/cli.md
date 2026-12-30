@@ -394,5 +394,5 @@ One variable does the opposite: it turns on a gate that is **off by default**, a
 `BURROUGHS_NO_SKIP` also exists, but it belongs to the repository's own test suite and has no effect on the CLI.
 `BURROUGHS_COMPILER` and, since `v0.26.0`, `BURROUGHS_COMPILER_REPORT` act only in a CLI built with the
 `burroughs_compiler` tag, which `go install …@v0.26.0` is not: `=0` runs the interpreter, and the second, set to
-anything, prints the tier's reach on stderr. A default build ignores both.
+any non-empty value, prints the tier's reach on stderr. A default build ignores both.
 [Tutorial 4](tutorials/04-traps-and-refusals.md#the-environment-switches) has transcripts.

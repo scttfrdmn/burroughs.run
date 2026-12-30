@@ -97,7 +97,7 @@ As of `v0.26.0` (the release quoted below, when this page was last re-read):
   ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831), carried past `v0.25.0`'s and `v0.26.0`'s cuts). Both
   lanes read at `v0.26.0` what they read at `v0.25.0`, which built the lane's three largest declines and took its
   declined rows from 37 to 13. **`v0.26.0` repairs one grave:** a served response's transmission future, which could
-  resolve `connection-terminated` for a response sent whole, now resolves `ok` however late its delivery runs (#1920).
+  resolve `connection-terminated` for a response sent whole when the body's setup had failed, now resolves `ok` however late its delivery runs (#1920).
   It is the one change a default build makes. Five failures CI read are not reproduced locally, one of them new, the
   WASI 0.3 lane's closed-port collision (#1921). What the lanes still decline, the two order rows and those five
   failures are on the [known limits page](docs/limits-and-status.md), each with its issue.
@@ -149,7 +149,7 @@ As of `v0.26.0` (the release quoted below, when this page was last re-read):
   **§10.1 is resolved** on Scott's sign-off of 2026-12-27 ([#1851](https://github.com/scttfrdmn/burroughs/issues/1851)).
   `gate:compiler`'s first slice compiled no Go program (ADR 0203). **`v0.26.0` runs Go programs on the tier**, on the
   plan [#1893](https://github.com/scttfrdmn/burroughs/issues/1893), with Scott's answers *"Go programs + amd64 + Y"*
-  and *"Defer threads"*: Set P's twelve programs compile whole on arm64 and amd64 and give their oracles' output, and
+  and *"Defer threads"*: Set P's twelve programs compile whole on arm64 Linux and macOS and on amd64 Linux and give their oracles' output, and
   Y's first reading ([#1904](https://github.com/scttfrdmn/burroughs/issues/1904)) has the tier's time at 1.340×
   wazero's compiler's by geomean, against a pre-registered 1.10, with nbody's 1.798 its largest ratio, against 1.50.
   It is reported, not judged, and the gate stays off. v5's end point is not reached: threads stay the interpreter's,

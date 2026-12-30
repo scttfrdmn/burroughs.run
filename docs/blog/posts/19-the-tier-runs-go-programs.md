@@ -1,7 +1,7 @@
 ---
 date: 2026-12-30
 slug: the-tier-runs-go-programs
-description: "`v0.26.0`: the compiler tier compiles a whole single-agent Go program on arm64 and amd64, the poll stops costing a loop its registers, and Y's first reading puts the tier at 1.34× wazero's compiler's time, reported and not judged"
+description: "`v0.26.0`: the compiler tier compiles a whole single-agent Go program on arm64 Linux and macOS and on amd64 Linux, the poll stops costing a loop its registers, and Y's first reading puts the tier at 1.34× wazero's compiler's time, reported and not judged"
 categories: [Building Burroughs]
 written: 2026-12-30
 ---
@@ -18,7 +18,7 @@ The plan is #1893, approved by Scott in plan mode on 2026-12-28 with two answers
 
 ## What a Go program needs
 
-T0 read Set P's modules for every opcode, import, global, table and segment they use, and ADR 0204 (T1) chose the seams from that census. The ported frontend already lowered memory, tables, globals, `call_indirect` and imports, as wazevo does. What was missing was the runtime half behind them, and the ADR's choice is to bind it to the interpreter's own state rather than build a second copy:
+T0 read Set P's modules for every opcode, import, global, table and segment they use, and ADR 0204 (T1) chose the seams from that census. The ported frontend already lowered memory, tables, globals, `call_indirect` and imports, as wazevo does. What was missing was the runtime half behind them. The ADR's choice is its option 2, *"Give the tier its own copy of what only it can reach, and bind the rest"*: memory and host calls are bound to the interpreter's own state, and a static table's shadow and the module-private globals are the tier's own.
 
 - **Memory:** the tier works on the interpreter's own image, whose base and length are written into the module context at each entry and after each grow. `memory.grow` is an exit to the interpreter's own grow, so the reservation and relocation rules (ADRs 0073 and 0076) hold unchanged.
 - **Imports and host calls** exit to Go and run through the interpreter's call path, so the caller marks, a stop, `proc_exit`'s unwind and every error stay the interpreter's.
@@ -34,7 +34,7 @@ The slices landed in ADR 0203's order (memory, then imports, then tables, then m
 - **A CPUID read in Go assembly** replaces `x/sys/cpu`, because the engine's `go.mod` stays empty. A CPU without SSE4.1 or POPCNT declines every module, naming the missing feature, because the backend emits both with no fallback.
 - **NaNs.** arm64 has a default-NaN mode, which the tier's entry sets, so it pays nothing. SSE has none, so the frontend puts a select after each of the thirteen arithmetic float instructions whose results the interpreter canonicalises. The ADR priced it at two or three instructions. Its first amendment counted ten, one of them a branch, and kept the cost *"reported, not judged"*.
 - **A stack that grows has its frame-pointer chain moved with it,** as wazero does, because amd64's epilogue restores the stack pointer from the frame pointer.
-- **`select t*` reads its type vector at its encoded length.** wazero's frontend stepped two bytes, so a valid module that spelled the length as a non-minimal LEB128 was declined.
+- **`select t*` reads its type vector at its encoded length,** on both ISAs. wazero's frontend stepped two bytes, so a valid module that spelled the length as a non-minimal LEB128 was declined.
 
 With A1, the core board compiles 865 modules on both ISAs, and the seeded wrong answer fails 52 rows by name on each.
 
@@ -48,7 +48,7 @@ The repair found a second defect on the way. wazero's critical-edge splitting ga
 
 ## Y, read for the first time
 
-M1 ran on janus's `measured` group (task 424, 15 interleaved rounds, five arms, with no other task queued or running on the host), at the engine the tag carries. Every program's output was checked on every arm before anything was timed.
+M1 ran on janus's `measured` group (task 424, 15 interleaved rounds, five arms, with no other task running at submit, at its start or at the rounds' end), at the engine the tag carries. Every program's output was checked on every arm before anything was timed.
 
 | Y's test (ADR 0196) | Pre-registered | Read |
 |---|---|---|
@@ -69,9 +69,9 @@ The reading is reported, not judged. Judging belongs to the gate's flip, and no 
 
 ## A grave, and five harness defects
 
-The grave is outside the tier. In `burroughs serve`, a response's transmission delivery read the sending call's variables after the call had returned, so a whole response could resolve `connection-terminated` (#1920). That is the release's only change to a default build.
+The grave is outside the tier. In `burroughs serve`, a response's transmission delivery read the sending call's variables after the call had returned, so when the body's setup had failed, a whole response could resolve `connection-terminated` (#1920). That is the release's only change to a default build.
 
-Five harness defects were repaired. The one closest to the tier: the global tear controls judge the interpreter's synchronisation of a global's storage, and since T5 the numeric control's module, a private mutable global, had been compiled in a tagged build. Each agent's compiled trips ended before the other agent started, so no trial overlapped, and the control refused its run as vacuous on CI (#1923). The controls now pin the interpreter, and a witness fails if the module they build is compiled.
+Five harness defects were repaired. Two touch the tier. One is its yield witness, whose bound a loaded runner outran (#1914). In the other, the global tear controls judge the interpreter's synchronisation of a global's storage, and since T5 the numeric control's module, a private mutable global, had been compiled in a tagged build. Each agent's compiled trips ended before the other agent started, so no trial overlapped, and the control refused its run as vacuous on CI (#1923). The controls now pin the interpreter, and a witness fails if the module they build is compiled.
 
 ## What it did not do
 

@@ -45,7 +45,7 @@ the fork, each of whose observable results must match the same program built wit
 
 None of these rows is a performance claim. A default build of Burroughs is an interpreter. Since `v0.25.0` a compiler
 tier is built behind the `burroughs_compiler` build tag, off by default (ADR 0203), and since `v0.26.0` it compiles a
-single-agent Go program on arm64 and amd64 (ADRs 0204 and 0205). A module that starts threads stays the
+single-agent Go program on arm64 Linux and macOS and on amd64 Linux (ADRs 0204 and 0205). A module that starts threads stays the
 interpreter's, and Y's first reading is reported, not judged
 ([#1904](https://github.com/scttfrdmn/burroughs/issues/1904)). The
 contract's posture is correctness-neutral and performance-partisan: any spec-conforming guest runs correctly, and where a design tradeoff

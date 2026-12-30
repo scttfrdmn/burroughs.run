@@ -754,7 +754,8 @@ Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttf
   resolves its transmission future `ok` and its instance is reused, as on wasmtime 49.0.3, where it resolved
   `err(connection-terminated)` and closed its instance ([#1434](https://github.com/scttfrdmn/burroughs/issues/1434)).
   Since `v0.26.0` that holds however late the future's delivery runs: a delivery queued past the serving call's return
-  read the call's own result, so a response sent whole could still resolve `connection-terminated` (grave
+  read the call's own result, so when the body's setup had failed, a response sent whole could still resolve
+  `connection-terminated` (grave
   [#1920](https://github.com/scttfrdmn/burroughs/issues/1920)).
   A request body with a declared length that the guest leaves unread, on a connection that closes after the reply,
   is drained to `net/http`'s own bound, 256 KiB + 1, so the close is not a reset

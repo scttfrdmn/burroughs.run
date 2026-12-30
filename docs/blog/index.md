@@ -56,7 +56,7 @@ Dates are the dated blocks in `CHANGELOG.md`. Six git tags carry a date one day 
 | `v0.23.0` | 2026-12-19 | Six async divergences repaired and the five largest declines built; the phase line moves to v4 |
 | `v0.24.0` | 2026-12-22 | v4's census: each clause of contract §§2–8 classed for two `GOOS=wasip3` ports, and §10.6 resolved |
 | `v0.25.0` | 2026-12-28 | v5 opens: the method, the baselines, the compiler tier's form and its first slice behind an off build tag, and §10.1 resolved |
-| `v0.26.0` | 2026-12-30 | The compiler tier runs Go programs on arm64 and amd64, still behind an off build tag, and Y is read for the first time |
+| `v0.26.0` | 2026-12-30 | The compiler tier runs Go programs on arm64 Linux and macOS and on amd64 Linux, still behind an off build tag, and Y is read for the first time |
 
 There is no `v0.1.0` or `v0.2.0`. Post 2 explains why.
 

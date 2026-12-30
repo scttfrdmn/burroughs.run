@@ -80,10 +80,18 @@ def extract(text):
             lines = c.split("\n")
             limits_intro = lines[0]
             items = "\n".join(lines[1:]).strip("\n")
-            # Gather following list chunks (a list may be split by blank lines).
+            # Gather following list chunks (a list may be split by blank lines). A chunk whose first line is
+            # indented is a continuation paragraph of the item above it, and the list goes on after it, so it is
+            # kept, with its blank line, which makes it the item's own paragraph. v0.26.0's block was the first
+            # with one, and stopping there dropped every limit after it, the gate:compiler section among them.
             j = i + 1
-            while j < len(chunks) and re.match(r"^\s*[-*] ", chunks[j]):
-                items += "\n" + chunks[j]
+            while j < len(chunks):
+                if re.match(r"^\s*[-*] ", chunks[j]):
+                    items += "\n" + chunks[j]
+                elif re.match(r"^\s+\S", chunks[j]):
+                    items += "\n\n" + chunks[j]
+                else:
+                    break
                 j += 1
             limits = items
             return contract, lead, limits_intro, limits

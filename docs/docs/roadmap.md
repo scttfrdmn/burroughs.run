@@ -97,7 +97,7 @@ off, and a default build does not contain the tier. Its rows are on milestone 25
   count. The core board compiles 775 modules after T2, 792 after T3, 852 after T4 and 865 after T5, up from 654, and
   at each slice every invocation gives the same answer on both tiers.
 - **Set P runs on the tier** (T6, [#1901](https://github.com/scttfrdmn/burroughs/issues/1901)). Each of its twelve
-  programs and `empty`, built by stock Go, compiles whole and gives stock Go's output on the tier. No slice was needed
+  programs and `empty`, built by stock Go, compiles whole and gives its oracle's output on the tier. No slice was needed
   beyond T2 to T5. `xbench` has a tier arm, whose check refuses any program that did not run whole on the tier, and
   a tagged CLI reports its reach on one stderr line when `BURROUGHS_COMPILER_REPORT` is set.
 - **The tier runs on amd64, on Linux** (A0, [#1902](https://github.com/scttfrdmn/burroughs/issues/1902), ADR 0205,
@@ -121,7 +121,8 @@ off, and a default build does not contain the tier. Its rows are on milestone 25
   That is Set P's part of Set R, not threshold X, which is not read. **It is reported, not judged:** judging belongs to
   the flip, which is no part of this release.
 - **One grave is repaired:** a served response's transmission delivery read the sending call's named result after
-  that call returned, so a response sent whole could resolve `connection-terminated` instead of `ok` (grave
+  that call returned, so when the body's setup had failed, a response sent whole could resolve `connection-terminated`
+  instead of `ok` (grave
   [#1920](https://github.com/scttfrdmn/burroughs/issues/1920)). It is the one change a default build makes. Five
   harness defects are repaired too: [#1908](https://github.com/scttfrdmn/burroughs/issues/1908),
   [#1912](https://github.com/scttfrdmn/burroughs/issues/1912), [#1914](https://github.com/scttfrdmn/burroughs/issues/1914),
