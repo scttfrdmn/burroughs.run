@@ -8,13 +8,13 @@ hide:
 
 # Building Burroughs: a development story
 
-*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, given post 17, from main after `v0.24.0`, on 2026-12-24, and extended to `v0.25.0` on 2026-12-28, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
+*This series was drafted on 2026-10-26, extended to `v0.12.0` on 2026-10-29 and to `v0.24.0` on 2026-12-22, given post 17, from main after `v0.24.0`, on 2026-12-24, extended to `v0.25.0` on 2026-12-28, and extended to `v0.26.0` on 2026-12-30, from the repository's own records: the git history, `CHANGELOG.md`, the decision docs, the law corpus, and the GitHub issues. Figures are quoted from those sources. Where a source was not checked, the text says so or leaves the claim out.*
 
 > The B5000 favored ALGOL. Burroughs favors Go.
 
 **Burroughs** ([burroughs.run](https://burroughs.run)) is a WebAssembly runtime written in pure Go, with no cgo and no dependencies outside the standard library. Its design is built around one guest language, Go. It runs any spec-conforming module correctly, and where a design tradeoff exists, Go wins. The name comes from the Burroughs Large Systems (the B5000, 1961), which were stack machines designed so that one high-level language would run best on them. Wasm is a stack machine too.
 
-These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.25.0` on 2026-12-28: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
+These posts cover how it was built, from an empty repository on 2026-07-30 to `v0.26.0` on 2026-12-30: the engine, and also the unusual process wrapped around it. Three actors appear throughout:
 
 - **Scott** (Scott Friedman), the owner, who makes the decisions.
 - **chat-Claude**, who wrote the host contract and reviews the architecture, reached through Scott. When it issues rulings it is often called "the chair".
@@ -56,18 +56,19 @@ Dates are the dated blocks in `CHANGELOG.md`. Six git tags carry a date one day 
 | `v0.23.0` | 2026-12-19 | Six async divergences repaired and the five largest declines built; the phase line moves to v4 |
 | `v0.24.0` | 2026-12-22 | v4's census: each clause of contract §§2–8 classed for two `GOOS=wasip3` ports, and §10.6 resolved |
 | `v0.25.0` | 2026-12-28 | v5 opens: the method, the baselines, the compiler tier's form and its first slice behind an off build tag, and §10.1 resolved |
+| `v0.26.0` | 2026-12-30 | The compiler tier runs Go programs on arm64 and amd64, still behind an off build tag, and Y is read for the first time |
 
 There is no `v0.1.0` or `v0.2.0`. Post 2 explains why.
 
-## Some numbers, as of 2026-12-28
+## Some numbers, as of 2026-12-30
 
-These are counted from the `v0.25.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in parentheses.
+These are counted from the `v0.26.0` tag and from the tracker on the day of writing, not taken from a status file (the project keeps none). The figures as of 2026-10-29, at `v0.12.0`, are in parentheses.
 
-- 889 commits (595) reachable from the `v0.25.0` tag (`git rev-list --count v0.25.0`), most of them squash-merged PRs.
-- 203 decision records in `docs/decisions/` at `v0.25.0` (110).
-- 11 law families in `docs/laws/` at `v0.25.0`, about 5,800 lines (11, about 5,600).
-- 217 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).
-- A `CHANGELOG.md` of about 28,600 lines at `v0.25.0` (about 19,700).
-- The core spec board at `v0.25.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files, the same as at `v0.12.0`. What has moved since is read on the lanes beside it and in the programs that run, posts 12 to 18.
+- 905 commits (595) reachable from the `v0.26.0` tag (`git rev-list --count v0.26.0`), most of them squash-merged PRs.
+- 206 decision records in `docs/decisions/` at `v0.26.0` (110).
+- 11 law families in `docs/laws/` at `v0.26.0`, about 5,800 lines (11, about 5,600).
+- 218 issues labelled `type:grave`, plus 4 PRs carrying the same label (168, plus 4).
+- A `CHANGELOG.md` of about 29,100 lines at `v0.26.0` (about 19,700).
+- The core spec board at `v0.26.0`: **63769 pass, 0 fail, 0 unsupported, 1368 gated, 0 unimplemented** over 256 files, the same as at `v0.12.0`. What has moved since is read on the lanes beside it and in the programs that run, posts 12 to 19.
 
-`v0.25.0` carries the first throughput figures for threads, measured on janus on 2026-12-24 (post 17). Three of the Benchmarks Game's benchmarks run 6.77× faster at GOMAXPROCS 8 than at 1 by geomean, and go-notebook's ensemble notebook 6.87× faster (ADRs 0199 and 0201). On one thread, the first cross-engine baseline has the interpreter 74.9× slower than wazero's compiler on ADR 0196's Set P, by geomean (#1850). Under the `burroughs_compiler` build tag, which is off, 654 of the core board's modules compile on arm64, and no answer differs from the interpreter's (post 18).
+`v0.25.0` carries the first throughput figures for threads, measured on janus on 2026-12-24 (post 17). Three of the Benchmarks Game's benchmarks run 6.77× faster at GOMAXPROCS 8 than at 1 by geomean, and go-notebook's ensemble notebook 6.87× faster (ADRs 0199 and 0201). On one thread, the first cross-engine baseline has the interpreter 74.9× slower than wazero's compiler on ADR 0196's Set P, by geomean (#1850). Under the `burroughs_compiler` build tag, which is off, `v0.26.0`'s compiler tier compiles 865 of the core board's modules on arm64 and on amd64, with no answer differing from the interpreter's. Y's first reading puts the tier at 1.340× wazero's compiler's time on Set P by geomean, against a pre-registered 1.10, and 56× faster than the interpreter. That reading is reported, not judged (post 19).
