@@ -6,7 +6,7 @@ wip: true
 
 ***Subject to change**. This page states only what is decided or scheduled, without dates.
 The authority is the GitHub tracker: milestones are the phase ladder, and an issue joins a milestone when it is
-scheduled, not when it is filed. Read on 2026-12-28 (UTC), against `v0.25.0`'s release tree, before its tag.*
+scheduled, not when it is filed. Read on 2026-12-30 (UTC), against `v0.26.0`, after its tag.*
 
 ## The phase ladder
 
@@ -18,8 +18,8 @@ The project moves through a sequence of artifacts. Each rung corresponds to sect
 | **v1**: threads + safepoints | §§2–5 | OS-thread spawn, futex wait/notify, engine-native stop-the-world, the §4 boundary memory model and its litmus battery | **done**, closed with `v0.18.0`. Engine mechanism and battery built. Guest-started threads reach the public `wasip1` paths since `v0.12.0`, and a component's own spawn door since `v0.15.0`, behind the default-off `gate:cm-shared-memory`. Since `v0.18.0` a host joins, fault-checks, stops, resumes and closes the threads a `wasip1` guest starts, and a core `Instance` has the same lifecycle; host-started threads and embedder host functions are not built, by Scott's ruling on #657. **`v0.18.0` discharged its closing conditions**, and its milestone, `v1 threads + safepoints`, is closed. |
 | **v2**: stack switching | §7 | growable continuation stacks (a `morestack` analog), walkable at a safepoint for a guest GC | **done**, closed with `v0.20.0`: v2 was the phase from 2026-12-04 to 2026-12-11. **Its engine half is built in `v0.19.0`**: the stack-switching proposal decodes, validates, reads as text and runs behind `gate:stack-switching`, which is off by default, and its own suite is green on its lane. Contract §7 S-1, S-2 and S-3 are witnessed behind the gate, and §10.5 is resolved (ADR 0165). Wasm calls no longer recurse on the Go stack (ADR 0162), which is on by default. **Its consumer is reached in `v0.20.0`**: a `wasip1` guest reaches the gate by naming `FeatureStackSwitching` (ADR 0166), and Go programs built by the Phase 4 fork under `burroughsswitch` park their goroutines through `switch` on that path, across agents (ADR 0167). No gate flips. **`v0.20.0` discharged its closing conditions**, read against main on [#1570](https://github.com/scttfrdmn/burroughs/issues/1570). Scott's ruling on [#1598](https://github.com/scttfrdmn/burroughs/issues/1598) counts S-3, the walk, as held by the engine's own map, and he moved the phase line to v3 on 2026-12-11 (ADR 0168). Its milestone, `v2 stack switching`, is closed. |
 | **v3**: component model + WASI 0.3 | §6 | batch readiness (`poll_ready`), guest-pulled readiness, a host-owned event loop shared across component instances | **done**, closed with `v0.23.0`: v3 was the phase from 2026-12-11 to 2026-12-19, on Scott's word (ADR 0168). Its artifacts were built ahead of the phase line, by decision doc. **Its closing conditions are set on the `v0.21.0` plan** ([#1617](https://github.com/scttfrdmn/burroughs/issues/1617), with Scott's answer *"Read and mapped"*). Two of them were not met at `v0.21.0`, and **since `v0.22.0` all five are read as met against main** on [#1687](https://github.com/scttfrdmn/burroughs/issues/1687): it repaired the lanes' wrong answers in default-on gates ([below](#done-in-v0220-the-lanes-wrong-answers-repaired)). Scott held the line at v3 for `v0.23.0`, which repaired six async divergences found off the lanes' rows and built the five largest declines ([below](#done-in-v0230-the-async-divergences-repaired-and-the-five-largest-declines-built)), and the five are read as met again on [#1731](https://github.com/scttfrdmn/burroughs/issues/1731). Scott moved the phase line to v4 on 2026-12-19, ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) (ADR 0190), and its milestone, `v3 component model + WASI 0.3`, is closed. The component model and async ABI are on by default. Since `v0.14.0`, WASI 0.3 is served to a component. Since `v0.15.0`, R-1 is amended so that `waitable-set.wait` and `.poll` discharge `poll_ready`, its cross-agent wake is built, and WASI 0.3 across more than one thread is built behind `gate:cm-shared-memory`, off by default. Since `v0.16.0`, `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP are served, and R-5 gains an append: a host's call of a component export is a call, not a delivery of readiness. Since `v0.17.0`, serving makes every instance from one loaded form, costs less per request, and lets an instance hold more than one request up to a ceiling whose default is one. Since `v0.18.0`, contract §10.4 is resolved: H-3's guest-visible cancel, its MAY, is the Component Model's own `subtask.cancel`, which the contract calls v3's. Since `v0.21.0`, both upstream suites for the component model are read on lanes with every non-pass mapped, each §6 clause is witnessed on a public path or recorded vacuous with its reason, and §10.2 is resolved (ADR 0173). Since `v0.22.0`, a component is validated at load (ADR 0177), and neither lane has a wrong answer in a default-on gate. Since `v0.23.0`, a guest defines its own resources, a nested component type is read, `thread.yield` and the sync stream copy run, and a stream or future end of a number element crosses between components. |
-| **v4**: the Go port's host contract | §10.6, over §§2–8 | each clause of §§2–8 either a reference host requirement, witnessed by a Go program the Phase 4 fork builds, or a Burroughs extension recorded with its reason | **done**: v4 was the phase from 2026-12-19 to 2026-12-22, on Scott's word, ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) (ADR 0190). v3 was the ladder's last rung, so the ruling drew v4's as well. **A clause is a reference requirement when three things hold:** a Go program the fork builds exercises it on a public path, with stock Go's output as its oracle; the witness shows the clause was reached, since stock Go's `wasip1` port is single-threaded and matching output alone cannot tell a thread from a serialised one; and every other mechanism a Go port could use instead is ruled out with its reason, since the fork's bindings are its own choices. Otherwise the clause is a Burroughs extension. The engine changes only where such a program finds a missing mechanism. **v4's closing conditions are set on the `v0.24.0` plan** ([#1804](https://github.com/scttfrdmn/burroughs/issues/1804), approved by Scott in plan mode on 2026-12-20), with its work rows on milestone 23 (`v4 Go port host contract`), and **all six are [read as met against main](https://github.com/scttfrdmn/burroughs/issues/1804#issuecomment-7938168662)** for the `v0.24.0` cut. Its census classes every clause for a single-agent and a threaded `GOOS=wasip3` port (ADR 0191): 9 requirements and 30 extensions on the first, 19 and 20 on the second, each requirement witnessed on a fork-built Go program ([below](#done-in-v0240-v4s-census)). §10.6 is resolved on Scott's stamp of 2026-12-21 ([#15](https://github.com/scttfrdmn/burroughs/issues/15)), and the same stamp amended §8 M-2's MUST to a SHOULD. Scott moved the phase line to v5 on 2026-12-22, at the v0.25.0 plan's approval (ADR 0195). Since that plan, milestone 23 holds v4's remainder, its track A, which runs beside v5, and the milestone closes when those rows are settled. `v0.25.0` settles all of them but [#1831](https://github.com/scttfrdmn/burroughs/issues/1831), which is carried past its cut, its two order rows mapped `flaky` by the decision recorded on it ([below](#done-in-v0250-v5-opens)). No gate flipped with the move to v4, and none flips in `v0.24.0` or `v0.25.0`. |
-| **v5**: a compiler tier | §10.1 | a compiler tier behind a gate, with the interpreter kept as its oracle | **current phase**, since 2026-12-22, on Scott's word in plan mode at the approval of the v0.25.0 plan ([#1845](https://github.com/scttfrdmn/burroughs/issues/1845)): *"Move to v5 at approval"* (ADR 0195, superseding ADR 0190). The rung was drawn on his word of 2026-12-21, ruling on [#1833](https://github.com/scttfrdmn/burroughs/issues/1833) (ADR 0194). Its end point is ADR 0194's, unamended: every suite and lane green on the tier, with no answer differing between the two tiers; every census requirement witness passing on it, on both `wasip3` profiles; and the reference set's programs faster under it than under the interpreter, by a threshold pre-registered before the first measurement. Its flip to default-on would be its own stamped event. **Scott's bar is registered beside the speedup, not instead of it:** parity, single-threaded, with wazero's compiler, with wasmtime as context. Go assembly counts as pure Go, on his answer *"Yes, assembly allowed, no cgo"*, and cgo, a C toolchain and any dependency in the engine's `go.mod` stay excluded (ADR 0195). **v5's first plan is the v0.25.0 plan, and `v0.25.0` carries every row but A2 ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)), which is carried past the cut** ([below](#done-in-v0250-v5-opens)), with its v5 rows on milestone 25 (`v5 compiler tier`). ADR 0196, its method, pre-registers both thresholds, and B3's baselines are posted on [#1850](https://github.com/scttfrdmn/burroughs/issues/1850): on Set P the interpreter is 74.9× slower than wazero's compiler by geomean. **The tier's form is chosen** (ADR 0202): machine code for amd64 and arm64 from an SSA pipeline ported from wazero's, and the interpreter on every other platform. §10.1 is resolved on Scott's sign-off of 2026-12-27 ([#1851](https://github.com/scttfrdmn/burroughs/issues/1851)). **`gate:compiler`'s first slice is built, and off** (ADR 0203): under the `burroughs_compiler` build tag, on arm64 Linux and macOS, a module of numeric code with no memory, imports, tables, mutable globals, or data or element segments runs as machine code, and every other module is declined whole to the interpreter. A default build does not contain the tier. **v5's end point is not reached:** Set P's programs all have memory, so none of them is compiled yet, neither threshold is measured on the tier, and the census's witnesses do not run on it. No gate flipped with the move or in `v0.25.0`, and no rung is drawn after v5. |
+| **v4**: the Go port's host contract | §10.6, over §§2–8 | each clause of §§2–8 either a reference host requirement, witnessed by a Go program the Phase 4 fork builds, or a Burroughs extension recorded with its reason | **done**: v4 was the phase from 2026-12-19 to 2026-12-22, on Scott's word, ruling on [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) (ADR 0190). v3 was the ladder's last rung, so the ruling drew v4's as well. **A clause is a reference requirement when three things hold:** a Go program the fork builds exercises it on a public path, with stock Go's output as its oracle; the witness shows the clause was reached, since stock Go's `wasip1` port is single-threaded and matching output alone cannot tell a thread from a serialised one; and every other mechanism a Go port could use instead is ruled out with its reason, since the fork's bindings are its own choices. Otherwise the clause is a Burroughs extension. The engine changes only where such a program finds a missing mechanism. **v4's closing conditions are set on the `v0.24.0` plan** ([#1804](https://github.com/scttfrdmn/burroughs/issues/1804), approved by Scott in plan mode on 2026-12-20), with its work rows on milestone 23 (`v4 Go port host contract`), and **all six are [read as met against main](https://github.com/scttfrdmn/burroughs/issues/1804#issuecomment-7938168662)** for the `v0.24.0` cut. Its census classes every clause for a single-agent and a threaded `GOOS=wasip3` port (ADR 0191): 9 requirements and 30 extensions on the first, 19 and 20 on the second, each requirement witnessed on a fork-built Go program ([below](#done-in-v0240-v4s-census)). §10.6 is resolved on Scott's stamp of 2026-12-21 ([#15](https://github.com/scttfrdmn/burroughs/issues/15)), and the same stamp amended §8 M-2's MUST to a SHOULD. Scott moved the phase line to v5 on 2026-12-22, at the v0.25.0 plan's approval (ADR 0195). Since that plan, milestone 23 holds v4's remainder, its track A, which runs beside v5, and the milestone closes when those rows are settled. `v0.25.0` settles all of them but [#1831](https://github.com/scttfrdmn/burroughs/issues/1831), which is carried past its cut, its two order rows mapped `flaky` by the decision recorded on it ([below](#done-in-v0250-v5-opens)), and `v0.26.0` carries it again, waiting on component-model#786. No gate flipped with the move to v4, and none flips in `v0.24.0`, `v0.25.0` or `v0.26.0`. |
+| **v5**: a compiler tier | §10.1 | a compiler tier behind a gate, with the interpreter kept as its oracle | **current phase**, since 2026-12-22, on Scott's word in plan mode at the approval of the v0.25.0 plan ([#1845](https://github.com/scttfrdmn/burroughs/issues/1845)): *"Move to v5 at approval"* (ADR 0195, superseding ADR 0190). The rung was drawn on his word of 2026-12-21, ruling on [#1833](https://github.com/scttfrdmn/burroughs/issues/1833) (ADR 0194). Its end point is ADR 0194's, unamended: every suite and lane green on the tier, with no answer differing between the two tiers; every census requirement witness passing on it, on both `wasip3` profiles; and the reference set's programs faster under it than under the interpreter, by a threshold pre-registered before the first measurement. Its flip to default-on would be its own stamped event. **Scott's bar is registered beside the speedup, not instead of it:** parity, single-threaded, with wazero's compiler, with wasmtime as context. Go assembly counts as pure Go, on his answer *"Yes, assembly allowed, no cgo"*, and cgo, a C toolchain and any dependency in the engine's `go.mod` stay excluded (ADR 0195). **v5's first plan was the v0.25.0 plan, and `v0.25.0` carried every row but A2 ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831)), which was carried past the cut** ([below](#done-in-v0250-v5-opens)), with its v5 rows on milestone 25 (`v5 compiler tier`). ADR 0196, its method, pre-registers both thresholds, and B3's baselines are posted on [#1850](https://github.com/scttfrdmn/burroughs/issues/1850): on Set P the interpreter is 74.9× slower than wazero's compiler by geomean. **The tier's form is chosen** (ADR 0202): machine code for amd64 and arm64 from an SSA pipeline ported from wazero's, and the interpreter on every other platform. §10.1 is resolved on Scott's sign-off of 2026-12-27 ([#1851](https://github.com/scttfrdmn/burroughs/issues/1851)). `gate:compiler`'s first slice, under the `burroughs_compiler` build tag, compiled only numeric code with no memory, on arm64 (ADR 0203). **`v0.26.0` runs Go programs on the tier**, on the plan [#1893](https://github.com/scttfrdmn/burroughs/issues/1893), approved by Scott in plan mode on 2026-12-28 with his answers *"Go programs + amd64 + Y"* and *"Defer threads"*, its rows on milestone 25 ([below](#done-in-v0260-the-compiler-tier-runs-go-programs)). Under the tag, a single-agent Go program compiles whole on arm64 Linux and macOS and on amd64 Linux (ADRs 0204 and 0205), and Set P runs on it. Y's first reading is posted on [#1904](https://github.com/scttfrdmn/burroughs/issues/1904): the tier's time is 1.340× wazero's compiler's on Set P by geomean, against 1.10, reported and not judged. The gate stays off, and a default build does not contain the tier. **v5's end point is not reached:** threads stay the interpreter's, by Scott's answer, so Set R and threshold X are not read on the tier. No gate flipped with the move, in `v0.25.0` or in `v0.26.0`, and no rung is drawn after v5. |
 
 Engine releases are `0.x` minors. A minor carries no milestone claim of its own: ADR 0004's 2026-08-28 amendment
 decoupled the digit from the milestone mapping, so what a release claims is written in its own changelog block.
@@ -27,27 +27,32 @@ decoupled the digit from the milestone mapping, so what a release claims is writ
 
 ## Next: not yet planned
 
-No release milestone after `v0.25.0` exists on the tracker. `v0.25.0` is the latest release, on its CUT issue
-[#1846](https://github.com/scttfrdmn/burroughs/issues/1846), and its release notes are dated 2026-12-28 (UTC). Its
-plan, [#1845](https://github.com/scttfrdmn/burroughs/issues/1845), is v5's opening, and carries the reading of its six
-closing conditions [against main](https://github.com/scttfrdmn/burroughs/issues/1845#issuecomment-8134743354): five
-are met, and condition 2 is unmet for #1831 alone, by the decision recorded on it
-([below](#done-in-v0250-v5-opens)). **The phase is v5, and its end point is not reached:** the tier compiles no Go
-program yet ([above](#the-phase-ladder)). ADR 0203 orders the tier's next slices: memory, then imports and host calls,
-then tables and `call_indirect`, then mutable globals under §4, then amd64. Each widens what the tier compiles and
-keeps its lane green, with the lane's floor on the compiled count rising with it, and the census's witnesses join the
-tier's path once memory, imports and threads compile. What stays open is filed:
-- **#1831**, carried past the cut on milestone 23: the store-wide first-in, first-out scheduler that would fix its
+No release milestone after `v0.26.0` exists on the tracker. `v0.26.0` is the latest release, on its CUT issue
+[#1894](https://github.com/scttfrdmn/burroughs/issues/1894), and its release notes are dated 2026-12-30 (UTC). Its
+plan, [#1893](https://github.com/scttfrdmn/burroughs/issues/1893), runs Go programs on the compiler tier, and carries
+the reading of its six closing conditions
+[against main](https://github.com/scttfrdmn/burroughs/issues/1893#issuecomment-8214087835): all six are met
+([below](#done-in-v0260-the-compiler-tier-runs-go-programs)). **The phase is v5, and its end point is not reached:**
+the tier runs Set P, but threads, §4 on the tier, components on the tier, and with them Set R and threshold X, are
+the next plan's, by Scott's answer *"Defer threads"* ([above](#the-phase-ladder)). Y's first reading is reported, not
+judged, and judging it belongs to the gate's flip. What stays open is filed:
+- **#1831**, carried past both cuts on milestone 23: the store-wide first-in, first-out scheduler that would fix its
   order is declined, and its two order rows stay mapped `flaky` until upstream answers WebAssembly/component-model#786
   ([recorded on #1831](https://github.com/scttfrdmn/burroughs/issues/1831#issuecomment-8010810838));
+- **the tier's two carried defects**, each carried past the cut with its reason: two agents invoking one unshared
+  compiled instance read and write its private mutable globals with plain loads and stores
+  ([#1925](https://github.com/scttfrdmn/burroughs/issues/1925)), which is §4 on the tier and the next plan's; and on
+  amd64, a select on a compare lowers the compare twice, a defect copied from wazero v1.12.0 and tracked upstream in
+  wazero's open pull request 2529 ([#1928](https://github.com/scttfrdmn/burroughs/issues/1928)), whose repair follows
+  the tag so that the tagged tier is the one M1 measured;
+- **the WASI 0.3 lane's closed-port collision**, a harness defect read once on CI's arm64 runner
+  ([#1921](https://github.com/scttfrdmn/burroughs/issues/1921));
 - **the component-model lane's other declines**, 13 rows to 7 filed defects, each mapped to the defect whose repair
   would answer it, none of them on a milestone
-  ([Known limits](limits-and-status.md#limits-on-default-on-paths-from-v0250s-release-notes)). What the build of
+  ([Known limits](limits-and-status.md#limits-on-default-on-paths-from-v0260s-release-notes)). What the build of
   #1763 left refused is filed with its triggers ([#1869](https://github.com/scttfrdmn/burroughs/issues/1869)), and so
   are the Canonical ABI's 64-bit pointers, without which a canon over a 64-bit memory is declined by name
   ([#1888](https://github.com/scttfrdmn/burroughs/issues/1888)). They go on beside v5 as `0.x` releases;
-- **the compiler tier's poll cost**, +59% and +77% on loopbench, read locally on darwin/arm64 and not under
-  `measured` ([#1885](https://github.com/scttfrdmn/burroughs/issues/1885));
 - **the gaps the census found**, each filed with its trigger: K1's reading found that a goroutine spinning with no
   call hangs a collection on every wasm Go port, so no `wasip3` Go program reaches SP-1
   ([#1814](https://github.com/scttfrdmn/burroughs/issues/1814)), and W5's witness work found that, behind
@@ -57,7 +62,8 @@ tier's path once memory, imports and threads compile. What stays open is filed:
   ([#1875](https://github.com/scttfrdmn/burroughs/issues/1875)).
 
 This page will name the next release milestone when one is scheduled. Milestone 23 (`v4 Go port host contract`) holds
-#1831 as its one open issue, and milestone 25 (`v5 compiler tier`) has none. Milestone 5 (`v3 component model + WASI 0.3`) is
+#1831 as its one open issue, and milestone 25 (`v5 compiler tier`) has none: every row of the v0.26.0 plan on it is
+closed. Milestone 5 (`v3 component model + WASI 0.3`) is
 closed. Milestone 4 (`v2 stack
 switching`) is closed. Three of v2's issues stay open off it, each carried with its trigger: the component path's refusal of
 `FeatureStackSwitching` ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)) and the walk's two limits
@@ -65,6 +71,66 @@ switching`) is closed. Three of v2's issues stay open off it, each carried with 
 [#1563](https://github.com/scttfrdmn/burroughs/issues/1563)). The rulings of 2026-11-24 on `v0.16.0`'s plan stand: CM 0.3.1 is deferred *"to its own milestone once a Go guest needs
 one of its features"*, and whether `gate:cm-shared-memory` ever defaults on is left open, so until Scott decides, no
 flip is proposed.
+
+## Done in v0.26.0: the compiler tier runs Go programs
+
+`v0.26.0` (its release notes dated 2026-12-30 (UTC)) runs Go programs on the compiler tier, on the plan
+[#1893](https://github.com/scttfrdmn/burroughs/issues/1893), approved by Scott in plan mode on 2026-12-28 with his two
+answers: *"Go programs + amd64 + Y"* and *"Defer threads"*. All six of its closing conditions are read as met against
+main on #1893, and four issues are carried past the tag with their reasons: #1831, #1921, #1925 and #1928
+([above](#next-not-yet-planned)). No gate flips, and the default feature set does not move. `gate:compiler` stays
+off, and a default build does not contain the tier. Its rows are on milestone 25.
+
+- **What a Go program needs was read first** (T0, [#1895](https://github.com/scttfrdmn/burroughs/issues/1895)): Set
+  P's modules have one shape, WASI function imports only, one exported memory, one static unexported `funcref` table,
+  and eight module-private mutable globals. ADR 0204 chose the seams (T1,
+  [#1896](https://github.com/scttfrdmn/burroughs/issues/1896)). The tier works on the interpreter's own memory image
+  and grows it through the interpreter's own grow, so ADRs 0073 and 0076 hold unchanged. A call to an import exits to
+  Go and runs the interpreter's call path, so host calls keep their blocked mark, `Stop` and their errors. A static
+  table gets a pointer-free shadow built once at instantiation, and an unexported defined mutable global is the tier's
+  own.
+- **The slices, on arm64, in ADR 0203's order** (T2 to T5,
+  [#1897](https://github.com/scttfrdmn/burroughs/issues/1897), [#1898](https://github.com/scttfrdmn/burroughs/issues/1898),
+  [#1899](https://github.com/scttfrdmn/burroughs/issues/1899) and [#1900](https://github.com/scttfrdmn/burroughs/issues/1900)):
+  memory with its data segments, `memory.copy` and `memory.fill`; imports and host calls; a `funcref` table with
+  `call_indirect` and its element segments; and private mutable globals. Each re-based the lane's floor on the compiled
+  count. The core board compiles 775 modules after T2, 792 after T3, 852 after T4 and 865 after T5, up from 654, and
+  at each slice every invocation gives the same answer on both tiers.
+- **Set P runs on the tier** (T6, [#1901](https://github.com/scttfrdmn/burroughs/issues/1901)). Each of its twelve
+  programs and `empty`, built by stock Go, compiles whole and gives stock Go's output on the tier. No slice was needed
+  beyond T2 to T5. `xbench` has a tier arm, whose check refuses any program that did not run whole on the tier, and
+  a tagged CLI reports its reach on one stderr line when `BURROUGHS_COMPILER_REPORT` is set.
+- **The tier runs on amd64, on Linux** (A0, [#1902](https://github.com/scttfrdmn/burroughs/issues/1902), ADR 0205,
+  and A1, [#1903](https://github.com/scttfrdmn/burroughs/issues/1903)). wazero v1.12.0's amd64 backend is copied as
+  arm64's was, and the runtime half is shared. The tier requires SSE4.1 and POPCNT, read by a CPUID read in Go
+  assembly, and a CPU without either declines every module as `cpu`. The frontend canonicalises each arithmetic float
+  result to the interpreter's NaN, and a growing stack's frame-pointer chain is rewritten. linux/amd64 compiles 865
+  modules, as arm64 does, and `make test-compiler`'s floor there moves from 0 to 865. darwin/amd64 and windows/amd64
+  still decline every module as `isa`.
+- **The poll no longer costs a loop its registers** (P1, [#1885](https://github.com/scttfrdmn/burroughs/issues/1885),
+  ADR 0206). A poll that fires calls a trampoline that saves every register the allocator can assign, through an
+  instruction the allocator does not treat as a call, and the countdown and the stop request branch separately.
+  loopbench's Wide loop reads no difference from no poll on either ISA, where it read +77% on arm64. Tight reads +50%
+  on arm64 and +117% on amd64 against no poll, which is recorded and not repaired. These readings are unmeasured:
+  local on arm64, and in janus's `build` group on amd64.
+- **Y's first reading** (M1, [#1904](https://github.com/scttfrdmn/burroughs/issues/1904)), on janus's `measured`
+  queue. Over Set P's twelve programs, the tier's time is 1.340× wazero's compiler's by geomean, against a
+  pre-registered 1.10, and its largest ratio is 1.798 (nbody), against 1.50. mandelbrot (1.741) and spectralnorm
+  (1.636) are over 1.50 too. The layout floor, read on the interpreter arm, is +0.21%, so neither margin is within it.
+  Beside it, the tier runs Set P 56× faster than the interpreter by geomean, with every program faster at p=0.000.
+  That is Set P's part of Set R, not threshold X, which is not read. **It is reported, not judged:** judging belongs to
+  the flip, which is no part of this release.
+- **One grave is repaired:** a served response's transmission delivery read the sending call's named result after
+  that call returned, so a response sent whole could resolve `connection-terminated` instead of `ok` (grave
+  [#1920](https://github.com/scttfrdmn/burroughs/issues/1920)). It is the one change a default build makes. Five
+  harness defects are repaired too: [#1908](https://github.com/scttfrdmn/burroughs/issues/1908),
+  [#1912](https://github.com/scttfrdmn/burroughs/issues/1912), [#1914](https://github.com/scttfrdmn/burroughs/issues/1914),
+  [#1918](https://github.com/scttfrdmn/burroughs/issues/1918) and [#1923](https://github.com/scttfrdmn/burroughs/issues/1923).
+
+It adds no exported symbol to the public package: between the two tags no Go file in the root package changed, and
+the CLI's one change is the tagged build's reach report. Every core lane reads what it read at `v0.25.0`, and so do
+the two upstream lanes. What the lanes still decline is on
+[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0260s-release-notes).
 
 ## Done in v0.25.0: v5 opens
 
@@ -106,7 +172,8 @@ and condition 2 is unmet for #1831 alone (below). No gate flips, and the default
   `*Trap` values are the interpreter's. Its lane, `make test-compiler`, runs the whole tree under the tag: 654 of the
   core board's modules compile, and on all 56864 of the board's invocations no answer differs from the interpreter's.
   A seeded wrong answer fails 25 rows and names them. Its poll costs +59% and +77% on loopbench, read locally
-  ([#1885](https://github.com/scttfrdmn/burroughs/issues/1885)).
+  ([#1885](https://github.com/scttfrdmn/burroughs/issues/1885)), which `v0.26.0` repairs
+  ([above](#done-in-v0260-the-compiler-tier-runs-go-programs)).
 - **Threads are measured for throughput for the first time** (C1, [#1853](https://github.com/scttfrdmn/burroughs/issues/1853),
   ADR 0199, and C2, [#1854](https://github.com/scttfrdmn/burroughs/issues/1854), ADR 0201), on janus's `measured`
   queue. A module the Phase 4 fork builds, computing three Benchmarks Game benchmarks, is 1.90× faster at GOMAXPROCS
@@ -146,7 +213,7 @@ and condition 2 is unmet for #1831 alone (below). No gate flips, and the default
 
 It adds no exported symbol to the public package: between the two tags no non-test Go file changed outside
 `internal/`. Every core lane reads what it read at `v0.24.0`. What the lanes still decline is on
-[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0250s-release-notes).
+[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0260s-release-notes).
 
 ## Done in v0.24.0: v4's census
 
@@ -202,7 +269,7 @@ the default feature set does not move.
 
 It adds no exported symbol to the public package: between the two tags no non-test Go file changed outside
 `internal/`. Every core lane reads what it read at `v0.23.0`. What the lanes still decline is on
-[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0250s-release-notes).
+[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0260s-release-notes).
 
 ## Done in v0.23.0: the async divergences repaired, and the five largest declines built
 
@@ -249,7 +316,7 @@ It adds no exported symbol to the public package. In the root package, `ErrInsta
 decline, on Scott's *"Lock, widen the text"*, and its identity is unchanged, so `errors.Is` holds as before; a lock whose
 cause is an unsupported form, whatever set it, wraps `ErrUnsupported` too, and `burroughs run` exits 5 for it. Every existing lane reads what it read at
 `v0.22.0`. What the lanes still decline is on
-[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0250s-release-notes).
+[Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0260s-release-notes).
 
 ## Done in v0.22.0: the lanes' wrong answers repaired
 
@@ -291,7 +358,7 @@ set does not move.
 It adds no public API: the one non-test file in the root package that changed, `component.go`, classifies the
 validator's rejection as `ErrInvalid` at the three component load doors. Every existing lane reads what it read at
 `v0.21.0`. The divergences the slices found and filed are shut in `v0.23.0`, above, and what the lanes still
-decline is on [Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0250s-release-notes).
+decline is on [Known limits and status](limits-and-status.md#limits-on-default-on-paths-from-v0260s-release-notes).
 
 ## Done in v0.21.0: v3's instruments
 
@@ -582,18 +649,20 @@ second without the first: `FeatureStackSwitching` opens `gate:stack-switching`, 
 `gate:exception-handling` for one `wasip1` guest's decode, and none of the three defaults on (ADR 0166). GC and
 exception handling have no `Feature` of their own: each is reachable only as that capability's side effect.
 
-**Since `v0.25.0`, `gate:compiler` is off too.** It is not a proposal but a build tag, `burroughs_compiler`, and a
-default build does not contain the tier. Its flip would make the tag's behaviour the default, and it is its own
-stamp-tier event, with its forecast pre-registered and its rollback stated (ADR 0203). ADR 0196 makes threshold X
-necessary for it, and reports Y beside it.
+**Since `v0.25.0`, `gate:compiler` is off too,** and `v0.26.0` keeps it off. It is not a proposal but a build tag,
+`burroughs_compiler`, and a default build does not contain the tier. Its flip would make the tag's behaviour the
+default, and it is its own stamp-tier event, with its forecast pre-registered and its rollback stated (ADR 0203). ADR
+0196 makes threshold X necessary for it, and reports Y beside it. Y's first reading is on
+[#1904](https://github.com/scttfrdmn/burroughs/issues/1904), and X is not read.
 
 ## Later
 
-- **The compiler tier** (v5) is no longer later work: since 2026-12-22 it is the phase, and `v0.25.0` opened it
-  ([above](#done-in-v0250-v5-opens)). Its method, ADR 0196, pre-registers the two thresholds the tier is judged by,
-  measured on `janus.local` through pueue's `measured` group. Its form is ADR 0202's, and its first slice is behind an
-  off build tag (ADR 0203), whose next slices are in the order [above](#next-not-yet-planned).
-- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.25.0` serves. What `v0.25.0` names as not yet
+- **The compiler tier** (v5) is no longer later work: since 2026-12-22 it is the phase, `v0.25.0` opened it
+  ([above](#done-in-v0250-v5-opens)), and `v0.26.0` runs Go programs on it
+  ([above](#done-in-v0260-the-compiler-tier-runs-go-programs)). Its method, ADR 0196, pre-registers the two thresholds
+  the tier is judged by, measured on `janus.local` through pueue's `measured` group. Its form is ADR 0202's, behind an
+  off build tag (ADR 0203), and threads on it are the next plan's ([above](#next-not-yet-planned)).
+- **The rest of WASI 0.3** (v3): what contract §6 asks beyond what `v0.26.0` serves. What `v0.26.0` names as not yet
   reached includes a host-to-host stream copy, so a served response can be a body the host produced
   ([#1386](https://github.com/scttfrdmn/burroughs/issues/1386)). The Phase 4 fork's streaming and trailers, which
   `v0.16.0` named as not built, are built as its row F14, and `v0.17.0`'s C5 reads them. CM 0.3.1 is deferred

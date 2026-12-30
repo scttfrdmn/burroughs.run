@@ -5,7 +5,7 @@ wip: true
 # Working on Burroughs
 
 *For contributors: where the project's records are, how conformance is asked, and how the gates run. This page is
-drawn from the repository as of `v0.25.0`, at 4505768. The repository's own files win where they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
+drawn from the repository as of `v0.26.0`, at 3ef7258. The repository's own files win where they disagree, and the [contract](https://github.com/scttfrdmn/burroughs/blob/main/docs/burroughs-contract-v0.1.md)
 is normative.*
 
 ## Reading the repository
@@ -87,9 +87,11 @@ witness, or a witness with no `NEUTER` line. A clause added to §§2–8 fails i
 existing clause's text does not.
 
 **Since `v0.25.0`, the compiler tier has its own lane** (ADR 0203). `make test-compiler` runs the tree under the
-`burroughs_compiler` build tag, in `check`'s gates and on every leg of CI's `build` job. It holds a floor on the
-number of core-board modules the tier compiles, and its comparison arm runs every core-board invocation with the tier
-off and on. Its seeded wrong answer, the `burroughs_compiler_seeded` tag, fails rows and names them.
+`burroughs_compiler` build tag, in `check`'s gates and on every leg of CI's `build` job. It holds a floor, per
+platform, on the number of core-board modules the tier compiles, and its comparison arm runs every core-board
+invocation with the tier off and on. Since `v0.26.0` the floor is 865 on darwin/arm64, linux/arm64 and linux/amd64,
+and 0 on every platform the tier declines, so every leg of the `build` job runs compiled code, x86-64 Linux's
+included. Its seeded wrong answer, the `burroughs_compiler_seeded` tag, fails rows and names them, on both ISAs.
 
 ## Shared lab hardware
 
@@ -107,4 +109,6 @@ the numbers.
 
 Since `v0.25.0` two more measurements go that way, each as one task in janus's `measured` group: `make lab-xbench`,
 the cross-engine harness for v5's method (ADR 0196), and `make lab-xthreads`, the thread-scaling runner (ADR 0199).
-`make xbench` and `make xthreads` are their local halves: each checks every arm's output and times nothing.
+`make xbench` and `make xthreads` are their local halves: each checks every arm's output and times nothing. Since
+`v0.26.0` `xbench` has a tier arm, which refuses any program that did not run whole on the tier, by the reach a
+tagged CLI prints on stderr when `BURROUGHS_COMPILER_REPORT` is set.

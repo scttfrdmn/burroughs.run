@@ -85,7 +85,7 @@ error, because how many finish depends on the machine. Each error is printed in 
 (`burroughs: the call was ended by Close`, `burroughs: the instance is closed`), and the engine's own account follows
 it.
 
-To press Ctrl-C yourself, give the job a longer deadline. Observed at `v0.25.0`, as at `v0.24.0`, with the interrupt sent after
+To press Ctrl-C yourself, give the job a longer deadline. Observed at `v0.26.0`, as at `v0.25.0`, with the interrupt sent after
 block 3 (that block's line is on standard error):
 
 ``` { .console .fragment }
@@ -112,7 +112,7 @@ The host relies on one property of Go and one of the engine:
 - **The guest runs beside the host, not in its place.** `Start` returns while `_start` runs on its own goroutine, so
   the host's main goroutine carries on: it prints, and it waits on a channel, a timer and a signal. The Go scheduler
   runs the two goroutines as it runs any others. The output above is the same with the host at `GOMAXPROCS=1`
-  (observed at `v0.25.0`, as at `v0.24.0`).
+  (observed at `v0.26.0`, as at `v0.25.0`).
 - **The engine stops the guest from outside.** Contract §3 SP-1 makes preemption **engine-native**: safepoint checks at
   loop back-edges and call sites, so that a host's stop request brings every guest thread to a safepoint within a
   bounded interval. *"The guest runtime MUST NOT need to self-instrument its own code generation to be stoppable."*

@@ -39,10 +39,10 @@ guest code at once on OS threads, and garbage collection across them.**
 - **An interpreter.** The pipeline is decoder, internal form, validator, interpreter, and a default build has no
   compiler. Since 2026-12-21 the roadmap's ladder draws one as v5, the rung after v4: a compiler tier behind a gate,
   with the interpreter kept as its oracle (ADR 0194). Since 2026-12-22 v5 is the phase (ADR 0195). Since `v0.25.0` the
-  tier's form is chosen, machine code for amd64 and arm64 from an SSA pipeline ported from wazero's (ADR 0202), and its
-  first slice is built behind the `burroughs_compiler` build tag, off by default: on arm64 Linux and macOS, a module of
-  numeric code with no memory, imports, tables, mutable globals, or data or element segments runs as machine code,
-  and every other module is declined whole to the interpreter (ADR 0203). It is not enough for any Go program yet.
+  tier's form is chosen, machine code for amd64 and arm64 from an SSA pipeline ported from wazero's (ADR 0202), behind
+  the `burroughs_compiler` build tag, off by default (ADR 0203). Since `v0.26.0`, under that tag, a single-agent Go
+  program compiles whole on arm64 Linux and macOS and on amd64 Linux (ADRs 0204 and 0205), and every module outside
+  the tier's set, threads among them, is declined whole to the interpreter.
 - **A research engine first.** Production hardening against hostile modules is a stated non-goal of the current
   contract (v0.1).
 
@@ -51,7 +51,7 @@ language would run best on them. Wasm is a stack machine too.
 
 ## What works today, in plain terms
 
-As of `v0.25.0` (the release quoted below, when this page was last re-read):
+As of `v0.26.0` (the release quoted below, when this page was last re-read):
 
 - **Core WebAssembly** (the MVP and Wasm 2.0 features, plus SIMD, relaxed SIMD, and four Wasm 3.0 proposals:
   extended constant expressions, tail calls, multi-memory and memory64) runs, from Go (`burroughs.Instantiate`) or
@@ -90,18 +90,17 @@ As of `v0.25.0` (the release quoted below, when this page was last re-read):
   to another (ADR 0198). A canon over a 64-bit memory is declined by name, where it was refused as invalid.
 - **Both upstream suites for the component model are read** (since `v0.21.0`): WebAssembly/component-model's `test/`,
   every directory of it, and wasi-testsuite's `wasm32-wasip3` tests, each on a lane where every non-pass is mapped to
-  a named refusal or a filed defect. **At `v0.25.0`, as at `v0.22.0`, `v0.23.0` and `v0.24.0`, neither lane reads a
-  wrong answer in a default-on gate:** the WASI 0.3 lane's two failures are upstream's, which wasmtime fails too, and
-  the component-model lane's only failing rows outside the files upstream itself excludes are two that read, in some
-  runs, an order of work the reference model allows and wasmtime never makes, mapped `flaky`
-  ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831), carried past `v0.25.0`'s cut). **`v0.25.0` builds the
-  lane's three largest declines**, and its declined rows fall from 37 to 13. `v0.24.0` had built three and taken
-  them from 71 to 37. `v0.25.0` also repairs three graves: a preview-1 read that allocated a host buffer before
-  checking the guest's (#1498), a caller's `thread.yield` that could starve its callee's waiting segment (#1872), and a
-  canon over a 64-bit memory refused as invalid, which its fact pass found behind the exclusion upstream's `nyi.txt`
-  makes (#1887). Four failures CI read are not reproduced locally, two of them new. What the lanes still decline, the
-  two order rows and those four failures are on the [known limits page](docs/limits-and-status.md), each with its
-  issue.
+  a named refusal or a filed defect. **At `v0.26.0`, as at `v0.22.0`, `v0.23.0`, `v0.24.0` and `v0.25.0`, neither
+  lane reads a wrong answer in a default-on gate:** the WASI 0.3 lane's two failures are upstream's, which wasmtime
+  fails too, and the component-model lane's only failing rows outside the files upstream itself excludes are two that
+  read, in some runs, an order of work the reference model allows and wasmtime never makes, mapped `flaky`
+  ([#1831](https://github.com/scttfrdmn/burroughs/issues/1831), carried past `v0.25.0`'s and `v0.26.0`'s cuts). Both
+  lanes read at `v0.26.0` what they read at `v0.25.0`, which built the lane's three largest declines and took its
+  declined rows from 37 to 13. **`v0.26.0` repairs one grave:** a served response's transmission future, which could
+  resolve `connection-terminated` for a response sent whole, now resolves `ok` however late its delivery runs (#1920).
+  It is the one change a default build makes. Five failures CI read are not reproduced locally, one of them new, the
+  WASI 0.3 lane's closed-port collision (#1921). What the lanes still decline, the two order rows and those five
+  failures are on the [known limits page](docs/limits-and-status.md), each with its issue.
 - **WASI 0.3 is served to a component** (since `v0.14.0`): `wasi:cli`, `wasi:clocks`, `wasi:random`, `wasi:sockets`
   TCP and name lookup, and since `v0.16.0` `wasi:filesystem`, `wasi:http` outgoing and incoming, and UDP. Each grant
   is denied unless given: a directory with `--dir` (read-only) or `--scratch` (writable), the network with
@@ -143,16 +142,22 @@ As of `v0.25.0` (the release quoted below, when this page was last re-read):
   and lane green on the tier, with no answer differing from the interpreter's; every census requirement witness
   passing on it; the reference set faster under it than under the interpreter, by a threshold pre-registered before
   the first measurement; and its flip its own stamped event. Scott's bar is registered beside the speedup, not
-  instead of it: parity, single-threaded, with wazero's compiler, with wasmtime as context. **`v0.25.0` is v5's
+  instead of it: parity, single-threaded, with wazero's compiler, with wasmtime as context. **`v0.25.0` was v5's
   opening.** ADR 0196 fixed v5's method before anything was measured, with both thresholds pre-registered, and the
   baselines, posted on [#1850](https://github.com/scttfrdmn/burroughs/issues/1850), put the interpreter 74.9× slower
   than wazero's compiler on Set P, ADR 0196's twelve programs, by geomean. ADR 0202 chose the tier's form, and
   **§10.1 is resolved** on Scott's sign-off of 2026-12-27 ([#1851](https://github.com/scttfrdmn/burroughs/issues/1851)).
-  `gate:compiler`'s first slice is built and off (ADR 0203), and v5's end point is not reached: Set P's programs and
-  the census's witnesses all have memory, which the first slice does not compile. No gate flipped with the move or in `v0.25.0`. The plan's closing
-  conditions are [read against main on #1845](https://github.com/scttfrdmn/burroughs/issues/1845#issuecomment-8134743354),
-  and condition 2 is unmet for [#1831](https://github.com/scttfrdmn/burroughs/issues/1831) alone, carried past the
-  cut. v4's remainder runs beside v5 on milestone 23, whose one open issue is #1831.
+  `gate:compiler`'s first slice compiled no Go program (ADR 0203). **`v0.26.0` runs Go programs on the tier**, on the
+  plan [#1893](https://github.com/scttfrdmn/burroughs/issues/1893), with Scott's answers *"Go programs + amd64 + Y"*
+  and *"Defer threads"*: Set P's twelve programs compile whole on arm64 and amd64 and give their oracles' output, and
+  Y's first reading ([#1904](https://github.com/scttfrdmn/burroughs/issues/1904)) has the tier's time at 1.340×
+  wazero's compiler's by geomean, against a pre-registered 1.10, with nbody's 1.798 its largest ratio, against 1.50.
+  It is reported, not judged, and the gate stays off. v5's end point is not reached: threads stay the interpreter's,
+  so Set R and threshold X are not read on the tier. No gate flipped with the move, in `v0.25.0` or in `v0.26.0`. The
+  plan's six closing conditions are
+  [read as met against main on #1893](https://github.com/scttfrdmn/burroughs/issues/1893#issuecomment-8214087835), and
+  four issues are carried past the tag with their reasons. v4's remainder runs beside v5 on milestone 23, whose one
+  open issue is [#1831](https://github.com/scttfrdmn/burroughs/issues/1831).
   v4, the Go port's host contract, ran from 2026-12-19 to 2026-12-22, on Scott's ruling on
   [#1777](https://github.com/scttfrdmn/burroughs/issues/1777) after the `v0.23.0` cut (ADR 0190). v4 answered
   contract §10.6 clause by clause. A clause of §§2–8 is a reference host requirement when three things hold: a Go
@@ -193,7 +198,7 @@ As of `v0.25.0` (the release quoted below, when this page was last re-read):
 
 The [known limits page](docs/limits-and-status.md) has the details, with issue numbers.
 
-The release notes below are `v0.25.0`'s, quoted from the tag, and `v0.25.0` is the latest release.
+The release notes below are `v0.26.0`'s, quoted from the tag, and `v0.26.0` is the latest release.
 
 --8<-- "generated/release.md"
 
@@ -201,8 +206,8 @@ The release notes below are `v0.25.0`'s, quoted from the tag, and `v0.25.0` is t
 
 - **[Docs](docs/index.md)**: install, the CLI, the Go API, five tutorials, concepts, limits and the roadmap. Every
   example program on those pages is run by this site's CI against the latest Burroughs release.
-- **[Blog](blog/index.md)**: *Building Burroughs*, an eighteen-part story of how the engine and its unusual process were
-  built, from an empty repository to `v0.25.0`, where v5, the compiler tier, opens.
+- **[Blog](blog/index.md)**: *Building Burroughs*, a nineteen-part story of how the engine and its unusual process were
+  built, from an empty repository to `v0.26.0`, where the compiler tier runs Go programs.
 - **[GitHub](https://github.com/scttfrdmn/burroughs)**: the code, the `CHANGELOG.md`, the decision records, and the
   issue tracker, where the project's status lives.
 

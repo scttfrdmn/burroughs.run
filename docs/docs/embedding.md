@@ -4,15 +4,23 @@ wip: true
 
 # Embedding guide: the Go API
 
-*Written against `v0.25.0` from the package documentation (`go doc -all
-github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.24.0` and `v0.25.0`, no non-test file in the
+*Written against `v0.26.0` from the package documentation (`go doc -all
+github.com/scttfrdmn/burroughs`) and the code behind it. **Between `v0.25.0` and `v0.26.0`, no Go file in the root
+package changed**, test or not, and the release adds no exported identifier. What an embedder sees change is inside
+`internal/component`: a served response sent whole resolves its transmission future `ok` however late its delivery
+runs, through `Component.Handler()` as through `burroughs serve` (grave
+[#1920](https://github.com/scttfrdmn/burroughs/issues/1920); [below](#serving-http-componenthandler)). The compiler
+tier is in the module behind the `burroughs_compiler` build tag, off by default, and a default build does not contain
+it (ADR 0203). Since `v0.26.0`, in a tagged build, it compiles a single-agent Go program on arm64 Linux and macOS and
+on amd64 Linux, and a call to an import runs the interpreter's call path, so a host call keeps its `Stop` and its
+errors (ADRs 0204 and 0205). **Between `v0.24.0` and `v0.25.0`, no non-test file in the
 root package changed**, and the release adds no exported identifier. What an embedder sees change is inside
 `internal/component` and `internal/wasi`: a component instantiates a core module or a component it imports or
 aliases, passes utf16 and latin1+utf16 strings to another component, and moves an own or borrow parameter across an
 async cross-component call (ADR 0198); a canon over a 64-bit memory is declined by name where it was refused as
 invalid ([below](#loading)); a `Component.Call` of a sync export whose result is an own traps where the reference's
 `lift_own` would, before refusing the own ([below](#component)); and a preview-1 read checks every guest buffer
-before it reads (ADR 0197; [below](#wasi-preview-1)). The compiler tier's first slice is in the
+before it reads (ADR 0197; [below](#wasi-preview-1)). The compiler tier's first slice was in the
 module behind the `burroughs_compiler` build tag, off by default, and a default build does not contain it (ADR
 0203). **Between `v0.23.0` and `v0.24.0`, no non-test file in the
 root package changed**, and the release adds no exported identifier. What an embedder sees change is inside
@@ -395,11 +403,11 @@ all of GC's region, and #1138's stop latency for a large `array.new*` applies to
 
 **There is no `Feature` of their own for GC or exception handling.** Outside a `wasip1` guest that names
 `FeatureStackSwitching`, a module using them is refused as `ErrGated`: on the core and `wasip1` paths, and since
-`v0.21.0` inside a component too (observed at `v0.25.0`, as at `v0.24.0`, with a GC struct type: `burroughs run`
+`v0.21.0` inside a component too (observed at `v0.26.0`, as at `v0.25.0`, with a GC struct type: `burroughs run`
 exits 6). Until `v0.21.0` the component path's error matched none of the sentinels and the CLI exited 1 (grave
 [#1596](https://github.com/scttfrdmn/burroughs/issues/1596)). **The core path takes no
-`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.25.0` through `burroughs
-run`, as at `v0.24.0`).
+`Feature` at all**, so a core module using stack switching is `ErrGated` (observed at `v0.26.0` through `burroughs
+run`, as at `v0.25.0`).
 Extended constant expressions, tail calls, multi-memory and memory64 need no `Feature`: they are on by default since
 `v0.12.0`, and only their environment rollbacks (`BURROUGHS_<GATE>=0`) turn them off.
 
@@ -559,11 +567,11 @@ on an empty set never returns, as in the component model's pinned reference and 
 ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128). ADR 0128 records a limit that comes with
 the repair: after a guest wait ends, an embedder program that later deadlocks outside any guest wait may hang for a
 while where it would have died with Go's fatal. **`v0.22.0` keeps this for every public call, and so do
-`v0.23.0`, `v0.24.0` and `v0.25.0`**, as `wasmtime run`
+`v0.23.0`, `v0.24.0`, `v0.25.0` and `v0.26.0`**, as `wasmtime run`
 does: its *"deadlock detected"* trap (ADR 0178) answers only a call marked exclusive, as wasmtime 49.0.3's
 `call_async` holds its store, and `Component.Call`, `ComponentConfig.Run` and `burroughs run` mark nothing. The
 upstream suite's lane makes such calls, through an internal package; the public API has no way to. (Read from the code at
-`v0.25.0`: `internal/component/deadlock.go` is unchanged since `v0.23.0`, and the root package never marks a call
+`v0.26.0`: `internal/component/deadlock.go` is unchanged since `v0.23.0`, and the root package never marks a call
 exclusive.)
 
 **A call between two components nested in one component carries a handle only by moving or lending it**
@@ -588,7 +596,7 @@ crosses in utf16 and latin1+utf16 as well as utf8, as the reference model's `loa
 `resource.new`, `resource.drop` or `resource.rep` is called as any lift is, where every lower of one bound a stub
 that refused at the call. Through `Component.Call` such a refusal is
 `ErrUnsupported`, whether or not it locked the instance (read from `Component.Call` at `v0.23.0`; `component.go` is
-unchanged at `v0.24.0` and `v0.25.0`). Before `v0.14.0`, the
+unchanged at `v0.24.0`, `v0.25.0` and `v0.26.0`). Before `v0.14.0`, the
 handle crossed as a raw table index, and the callee read whatever its own table held at that index. Since `v0.16.0`, such a caller is resolved at its
 callee's `task.return` and the callee runs on to its exit, as the pin resolves it, and a callee's trap locks the
 store ([#1384](https://github.com/scttfrdmn/burroughs/issues/1384), ADR 0136). Before, a callee that returned and then
@@ -745,6 +753,9 @@ Since `v0.16.0` (ADR 0137, on Scott's ruling on [#1375](https://github.com/scttf
   ([grave #1457](https://github.com/scttfrdmn/burroughs/issues/1457)). A fixed-length response its client reads whole
   resolves its transmission future `ok` and its instance is reused, as on wasmtime 49.0.3, where it resolved
   `err(connection-terminated)` and closed its instance ([#1434](https://github.com/scttfrdmn/burroughs/issues/1434)).
+  Since `v0.26.0` that holds however late the future's delivery runs: a delivery queued past the serving call's return
+  read the call's own result, so a response sent whole could still resolve `connection-terminated` (grave
+  [#1920](https://github.com/scttfrdmn/burroughs/issues/1920)).
   A request body with a declared length that the guest leaves unread, on a connection that closes after the reply,
   is drained to `net/http`'s own bound, 256 KiB + 1, so the close is not a reset
   ([#1445](https://github.com/scttfrdmn/burroughs/issues/1445), ADR 0149).

@@ -4,8 +4,15 @@ wip: true
 
 # CLI reference: `burroughs`
 
-*Written against `v0.25.0` from `cmd/burroughs/main.go`, `run.go` and `serve.go`. `v0.25.0` changed none of the three,
-and nothing in `cmd/burroughs` but a test file; what it changes for the CLI is in the engine beneath it. A component
+*Written against `v0.26.0` from `cmd/burroughs/main.go`, `run.go` and `serve.go`. `v0.26.0` changed one line of
+`main.go`, which passes the exit code through `tierReport`, and added `tier_off.go`, `tier_on.go` and a test. In a
+default build `tierReport` returns the code and does nothing else, so the CLI behaves as `v0.25.0`'s did. In a build
+with the `burroughs_compiler` tag, `BURROUGHS_COMPILER_REPORT` set makes it print one line on stderr after
+everything else, `burroughs: compiler tier: N compiled, M declined`, with each decline's reason and count. What
+`v0.26.0` changes for the CLI by default is in the engine beneath it: `burroughs serve` resolves a whole response's
+transmission future `ok` however late its delivery runs (grave
+[#1920](https://github.com/scttfrdmn/burroughs/issues/1920)). `v0.25.0` changed none of the three,
+and nothing in `cmd/burroughs` but a test file; what it changed for the CLI is in the engine beneath it. A component
 that instantiates a core module or a component it imports or aliases, passes a utf16 or latin1+utf16 string to
 another component, or moves an own or borrow parameter across an async cross-component call runs where it was
 declined by name ([#1668](https://github.com/scttfrdmn/burroughs/issues/1668),
@@ -44,7 +51,7 @@ Prints a banner naming the version the binary was built at, and exits 0:
 ```
 
 The version is the module version the build recorded, which `go install
-github.com/scttfrdmn/burroughs/cmd/burroughs@v0.25.0` stamps. A build that recorded none prints `(devel)`, unless it
+github.com/scttfrdmn/burroughs/cmd/burroughs@v0.26.0` stamps. A build that recorded none prints `(devel)`, unless it
 was built with `-ldflags "-X main.version=…"`. Before `v0.13.0` the banner was a constant and said `v0.0.1` at
 every release ([#1130](https://github.com/scttfrdmn/burroughs/issues/1130)).
 
@@ -195,7 +202,7 @@ ignored:
 - **A component takes its arguments after `--`** (the first command), as a `wasip1` command does. A Go embedder can
   also pass them through `ComponentConfig.Args`.
 - **`--features=threads` is accepted.** `--features=stack-switching` is refused by name (exit 5, observed at
-  `v0.25.0`, as at `v0.24.0`, on `p3hello.wasm`): the component path refuses that capability until ADR 0164 (f)'s question is answered
+  `v0.26.0`, as at `v0.25.0`, on `p3hello.wasm`): the component path refuses that capability until ADR 0164 (f)'s question is answered
   ([#1592](https://github.com/scttfrdmn/burroughs/issues/1592)). Until `v0.16.0`, `--dir` and `--scratch` were
   refused by name, *"this build's component host grants no directories"*; they now grant directories (below).
 - **`--env` gives a component its environment** (since `v0.21.0`, ADR 0170,
@@ -290,7 +297,8 @@ Serving HTTP on http://127.0.0.1:8080/
   gone. Since `v0.17.0` such a response is cut however late the departure's abort lands, at every ceiling
   ([grave #1457](https://github.com/scttfrdmn/burroughs/issues/1457)), and a fixed-length response its client reads
   whole resolves its transmission future `ok` and its instance is reused, as on wasmtime 49.0.3
-  ([#1434](https://github.com/scttfrdmn/burroughs/issues/1434)).
+  ([#1434](https://github.com/scttfrdmn/burroughs/issues/1434)). Since `v0.26.0` that holds however late the future's
+  delivery runs (grave [#1920](https://github.com/scttfrdmn/burroughs/issues/1920)).
 - **An unread request body is drained before a closing connection closes** (since `v0.17.0`,
   [#1445](https://github.com/scttfrdmn/burroughs/issues/1445), ADR 0149): when the guest leaves a declared-length
   body unread on a connection that closes after the reply, it is drained to `net/http`'s own bound, 256 KiB + 1, so
@@ -346,7 +354,7 @@ is off is refused as `ErrGated`, exit 6, naming the proposal
 
 **A component the component model's validation rules reject exits 3 since `v0.22.0`** (`ErrInvalid`, ADR 0177),
 where it loaded, and so does one that breaks the binary grammar where the decoder used to skip it. The message names
-the rule. Observed at `v0.25.0`, as at `v0.24.0`: `(component (import "aBc" (func)))`, which `wasm-tools validate` rejects because
+the rule. Observed at `v0.26.0`, as at `v0.25.0`: `(component (import "aBc" (func)))`, which `wasm-tools validate` rejects because
 `aBc` is not kebab case, exits 3 with *"invalid module: component: import 0: component: invalid: import name `aBc`
 is not a valid extern name: `aBc` is not in kebab case"*. `v0.21.0` loaded it and exited 1, *"component: no callable
 run export: no wasi:cli/run export"*.
@@ -355,9 +363,9 @@ run export: no wasi:cli/run export"*.
 `waitable-set.wait` on an empty set, or an infinite `memory.atomic.wait32` or `wait64` with no other agent) blocks
 `burroughs run` until a signal ends it, as wasmtime 49.0.3 does. Before, the process died with Go's *"all goroutines
 are asleep - deadlock!"* and exit 2 ([#1303](https://github.com/scttfrdmn/burroughs/issues/1303), ADR 0128).
-`v0.22.0` keeps that for `burroughs run`, as `wasmtime run` does, and so do `v0.23.0`, `v0.24.0` and `v0.25.0`: the *"deadlock
+`v0.22.0` keeps that for `burroughs run`, as `wasmtime run` does, and so do `v0.23.0`, `v0.24.0`, `v0.25.0` and `v0.26.0`: the *"deadlock
 detected"* trap `v0.22.0` added (ADR 0178) answers only a call marked exclusive, as wasmtime's `call_async` is, and the
-CLI marks none. (Read from the code at `v0.25.0`: the judgement's file, `internal/component/deadlock.go`, is unchanged
+CLI marks none. (Read from the code at `v0.26.0`: the judgement's file, `internal/component/deadlock.go`, is unchanged
 since `v0.23.0`, and the root package's `component.go`, which the CLI goes through, never marks a call exclusive.)
 
 ## Environment switches
@@ -384,4 +392,7 @@ One variable does the opposite: it turns on a gate that is **off by default**, a
 | `BURROUGHS_CM_SHARED_MEMORY` | `gate:cm-shared-memory`: a component's canonical memory may be shared (ADR 0129), its agents execute guest code at once (ADR 0130), and it may import the spawn door `burroughs:threads/spawn@0.1.0` (ADR 0131). This is WASI 0.3 across more than one thread, and a **Burroughs-only extension**: the Canonical ABI requires an unshared canonical memory, so no other engine accepts such a component. Unset, such a component is refused by name (exit 5). Since `v0.15.0`. A multi-threaded Go component does not run on Windows even with it ([#1165](https://github.com/scttfrdmn/burroughs/issues/1165)). |
 
 `BURROUGHS_NO_SKIP` also exists, but it belongs to the repository's own test suite and has no effect on the CLI.
+`BURROUGHS_COMPILER` and, since `v0.26.0`, `BURROUGHS_COMPILER_REPORT` act only in a CLI built with the
+`burroughs_compiler` tag, which `go install …@v0.26.0` is not: `=0` runs the interpreter, and the second, set to
+anything, prints the tier's reach on stderr. A default build ignores both.
 [Tutorial 4](tutorials/04-traps-and-refusals.md#the-environment-switches) has transcripts.
